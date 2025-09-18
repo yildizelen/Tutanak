@@ -1,0 +1,3241 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Öğrenci Not ve Tutanak Takip Sistemi 1.0</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        /* Genel Stiller */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #e6e6e6;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Sabit Başlık ve Kontrol Alanı */
+        .top-fixed-area {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #fff;
+            padding: 10px 20px;
+            border-bottom: 1px solid #ddd;
+            z-index: 1000;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #333;
+            margin: 0;
+        }
+        #teacher-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #555;
+            margin-top: 5px;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .controls-top-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            gap: 15px;
+        }
+        .controls-top-row label, .controls-top-row select {
+            font-size: 1.2em;
+        }
+        .controls-top-row select {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        #class-select {
+            cursor: pointer;
+            -webkit-appearance: menulist;
+        }
+        .controls-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .controls button {
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .controls button:hover {
+            background-color: #218838;
+        }
+        #tutanak-button {
+            background-color: #dc3545;
+            color: white;
+        }
+        #tutanak-button:hover {
+            background-color: #c82333;
+        }
+        #odev-takip-button {
+            background-color: #007bff;
+            color: white;
+        }
+        #odev-takip-button:hover {
+            background-color: #0056b3;
+        }
+        #validation-message {
+            color: red;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            display: none;
+        }
+        #save-status {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+            height: 20px;
+        }
+        .history-button {
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #e9e9e9;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .history-button:hover {
+            background-color: #d8d8d8;
+        }
+        .history-button i {
+            font-size: 10px;
+        }
+        #how-to-use-button {
+            padding: 8px 15px;
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        #how-to-use-button:hover {
+            background-color: #5a6268;
+        }
+
+        /* Sabit Silme Butonları */
+        .bottom-fixed-area {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #fff;
+            padding: 5px 10px;
+            border-top: 1px solid #ddd;
+            z-index: 1000;
+            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
+        }
+        .delete-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .delete-buttons button {
+            background-color: #6c757d;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .delete-buttons button:hover {
+            background-color: #5a6268;
+        }
+
+        /* İçerik Alanı */
+        .content-wrapper {
+            flex-grow: 1;
+            padding-top: 300px;
+            padding-bottom: 100px;
+            overflow: hidden;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Tablo ve Mobil Uyumluluk */
+        .table-container {
+            overflow-x: auto;
+            flex-grow: 1;
+            margin-top: 75px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            white-space: nowrap;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+
+        /* Not sütunları için yeni stil */
+        th:nth-child(5), th:nth-child(6), th:nth-child(7), th:nth-child(8), th:nth-child(9),
+        td:nth-child(5), td:nth-child(6), td:nth-child(7), td:nth-child(8), td:nth-child(9) {
+            width: 10px;
+            padding: 5px;
+            text-align: center;
+        }
+
+        td input[type="number"] {
+            width: 40px;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            padding: 5px;
+            text-align: center;
+            font-size: 1em;
+        }
+
+        /* Pop-up (Modal) Stilleri */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 90%;
+            max-width: 800px;
+            border-radius: 8px;
+            position: relative;
+        }
+        @media (max-width: 768px) {
+            .modal-content {
+                margin: 20px auto;
+                width: 95%;
+            }
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close:hover, .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .tutanak-header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .tutanak-header h2, .tutanak-header h3, .tutanak-header h4 {
+            margin: 5px 0;
+        }
+        .tutanak-body h4 {
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+        .tutanak-body .behavior-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        .tutanak-body .behavior-list li {
+            margin-bottom: 8px;
+            font-size: 1.2em;
+        }
+        .tutanak-body .behavior-list input[type="checkbox"] {
+            margin-right: 5px;
+            width: auto;
+        }
+        .signature-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+            text-align: center;
+        }
+        .student-signatures {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 60px;
+        }
+        .signature-box {
+            border-top: 1px solid #000;
+            padding-top: 5px;
+            width: 150px;
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.8em;
+        }
+        .tutanak-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .tutanak-buttons button {
+            flex: 1;
+            padding: 15px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+        #pdf-download-button {
+            background-color: #007bff;
+        }
+        #pdf-download-button:hover {
+            background-color: #0056b3;
+        }
+        #save-only-button {
+            background-color: #28a745;
+        }
+        #save-only-button:hover {
+            background-color: #218838;
+        }
+        .history-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        .history-item {
+            border-bottom: 1px solid #eee;
+            padding: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .history-item-content {
+            flex: 1;
+            padding-right: 10px;
+        }
+        .history-item-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        /* Footer'ın konumu güncellendi */
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.8em;
+            color: #666;
+            padding-bottom: 10px;
+        }
+        #pdf-recreator {
+            position: absolute;
+            left: -9999px;
+            top: -9999px;
+            width: 800px;
+            padding: 20px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .how-to-use-content {
+            line-height: 1.6;
+        }
+        .how-to-use-content h3 {
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 5px;
+        }
+        /* Mobil Uyumluluk */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            h1 {
+                font-size: 1.5em;
+            }
+            .controls-buttons {
+                flex-direction: column;
+            }
+            .controls button {
+                width: 100%;
+                font-size: 14px;
+            }
+            .table-container {
+                overflow-x: auto;
+            }
+            table {
+                font-size: 0.8em;
+            }
+            th, td {
+                padding: 8px;
+            }
+            td input[type="number"] {
+                width: 40px;
+            }
+            .delete-buttons {
+                flex-direction: column;
+            }
+            .delete-buttons button {
+                width: 100%;
+                font-size: 0.9em;
+            }
+            .content-wrapper {
+                padding-top: 300px;
+                padding-bottom: 90px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="top-fixed-area">
+    <div class="header">
+        <h1>Öğrenci Not ve Tutanak Takip Sistemi 1.0</h1>
+    </div>
+
+    <div class="controls">
+        <div class="controls-top-row">
+            <label for="class-select">Sınıf Seçiniz:</label>
+            <select id="class-select"></select>
+            <button id="how-to-use-button"><i class="fas fa-question-circle"></i> Nasıl Kullanılır?</button>
+        </div>
+        <div id="teacher-name"></div>
+        <div class="controls-buttons">
+            <button id="save-button"><i class="fas fa-save"></i> Kaydet</button>
+            <button id="tutanak-button"><i class="fas fa-file-alt"></i> SEÇİLENLERE TUTANAK TUT</button>
+            <button id="odev-takip-button"><i class="fas fa-plus-circle"></i> Ödevini Yapmayanlara Ekle</button>
+        </div>
+    </div>
+</div>
+
+<div class="content-wrapper">
+    <div class="container">
+        <div id="save-status"></div>
+        <div id="validation-message">Lütfen en az bir davranış seçiniz.</div>
+
+        <div class="table-container">
+            <table id="grade-table">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="select-all"></th>
+                        <th>Sıra No</th>
+                        <th>Öğrenci No</th>
+                        <th>Öğrenci İsmi</th>
+                        <th>1. Etk. Notu</th>
+                        <th>2. Etk. Notu</th>
+                        <th>3. Etk. Notu</th>
+                        <th>1. Proj. Notu</th>
+                        <th>2. Proj. Notu</th>
+                        <th>Tutanak Sayısı</th>
+                        <th>Ödev Yapmama Sayısı</th>
+                    </tr>
+                </thead>
+                <tbody id="student-list">
+                </tbody>
+            </table>
+        </div>
+        <div class="footer">
+            © 2025 Öğrenci Not ve Tutanak Takip Sistemi - Hazırlayan Serdar UZUN
+        </div>
+    </div>
+</div>
+
+<div class="bottom-fixed-area">
+    <div class="delete-buttons">
+        <button id="delete-tutanak-button"><i class="fas fa-trash-alt"></i> Seçilenlerin Tutanaklarını Sil</button>
+        <button id="delete-odev-button"><i class="fas fa-trash-alt"></i> Seçilenlerin Ödev Durumlarını Sil</button>
+    </div>
+</div>
+
+<div id="tutanakModal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <div id="tutanak-content">
+            <div class="tutanak-header">
+                <h2>İldem Borsa İstanbul Ortaokulu</h2>
+                <h3>TUTANAK SAYFASI</h3>
+                <h4 id="tutanak-date"></h4>
+            </div>
+            <div class="tutanak-body">
+                <p id="tutanak-statement"></p>
+                <h4>Kurallara Uymayan Davranışlar:</h4>
+                <ul class="behavior-list">
+                    <li><input type="checkbox" id="davranis1" value="Akran zorbalığı / fiziksel şiddet uygulamak (itme, vurma, kavga çıkarma)"><label for="davranis1">Akran zorbalığı / fiziksel şiddet uygulamak (itme, vurma, kavga çıkarma)</label></li>
+                    <li><input type="checkbox" id="davranis2" value="Küfür, hakaret veya argo ifadeler kullanmak"><label for="davranis2">Küfür, hakaret veya argo ifadeler kullanmak</label></li>
+                    <li><input type="checkbox" id="davranis3" value="Öğretmene veya okul personeline saygısızlık etmek"><label for="davranis3">Öğretmene veya okul personeline saygısızlık etmek</label></li>
+                    <li><input type="checkbox" id="davranis4" value="Okulun veya arkadaşının malına kasten zarar vermek"><label for="davranis4">Okulun veya arkadaşının malına kasten zarar vermek</label></li>
+                    <li><input type="checkbox" id="davranis5" value="Derste sürekli dersi sabote ederek işleyişi bozmak"><label for="davranis5">Derste sürekli dersi sabote ederek işleyişi bozmak</label></li>
+                    <li><input type="checkbox" id="davranis6" value="Koridorda koşmak, yüksek sesle konuşarak çevreyi rahatsız etmek"><label for="davranis6">Koridorda koşmak, yüksek sesle konuşarak çevreyi rahatsız etmek</label></li>
+                    <li><input type="checkbox" id="davranis7" value="Derse sürekli geç kalmak, izinsiz sınıf/okul terk etmek"><label for="davranis7">Derse sürekli geç kalmak, izinsiz sınıf/okul terk etmek</label></li>
+                    <li><input type="checkbox" id="davranis8" value="Kılık-kıyafet yönetmeliğine aykırı davranmak"><label for="davranis8">Kılık-kıyafet yönetmeliğine aykırı davranmak</label></li>
+                    <li><input type="checkbox" id="davranis9" value="Okul hijyen kurallarına uymamak (çöpleri yere atmak, temizlik kurallarını ihlal etmek vb.)"><label for="davranis9">Okul hijyen kurallarına uymamak (çöpleri yere atmak, temizlik kurallarını ihlal etmek vb.)</label></li>
+                    <li><input type="checkbox" id="davranis10" value="Yasaklı madde veya tehlikeli alet bulundurmak (sigara, e-sigara, kesici-delici alet vb.)"><label for="davranis10">Yasaklı madde veya tehlikeli alet bulundurmak (sigara, e-sigara, kesici-delici alet vb.)</label></li>
+                </ul>
+                <h4>Diğer (Açıklama):</h4>
+                <textarea id="diger-aciklama" rows="5" style="width: 100%; padding: 10px; box-sizing: border-box;"></textarea>
+            </div>
+            <div class="signature-section">
+                <div class="student-signatures" id="student-signatures">
+                </div>
+                <div class="signature-box">
+                    Öğretmen İmzası
+                </div>
+            </div>
+        </div>
+        <div class="tutanak-buttons">
+            <button id="pdf-download-button"><i class="fas fa-file-pdf"></i> Kaydet ve PDF olarak İndir</button>
+            <button id="save-only-button"><i class="fas fa-save"></i> Sadece Kaydet</button>
+        </div>
+    </div>
+</div>
+
+<div id="howToUseModal" class="modal">
+    <div class="modal-content">
+        <span class="close" id="closeHowToUseModal">&times;</span>
+        <div class="how-to-use-content">
+            <h2>Bu Araç Ne İşe Yarar?</h2>
+            <p>
+                Bu uygulama, öğrencilerin notlarını, tutanaklarını ve ödev durumlarını kolayca takip etmeniz için tasarlanmıştır. Kağıt üzerinde not tutmak yerine, tüm bilgileri tek bir ekranda, düzenli bir şekilde görebilirsiniz.
+            </p>
+            <h3>Nasıl Kullanılır?</h3>
+            <ul>
+                <li><strong>Sınıf Seçimi:</strong> Üstteki menüden sınıfınızı seçin.</li>
+                <li><strong>Not Girişi:</strong> Öğrencilerin notlarını ilgili kutucuklara girin. Kaydet butonuna tıklayarak verileri tarayıcınıza kaydedin.</li>
+                <li><strong>Tutanak Oluşturma:</strong> Tutanak tutmak istediğiniz öğrencileri seçin ve "SEÇİLENLERE TUTANAK TUT" butonuna basın. Açılan pencerede davranışları işaretleyerek tutanağı oluşturabilirsiniz.</li>
+                <li><strong>Ödev Takibi:</strong> Ödevini yapmayan öğrencileri seçin ve "Ödevini Yapmayanlara Ekle" butonuna basarak kayıt oluşturun.</li>
+                <li><strong>Geçmiş:</strong> Öğrenci tutanak ve ödev sayılarının yanında bulunan "Geçmişi Gör" butonları ile önceki kayıtları inceleyebilir, hatta PDF olarak indirebilirsiniz.</li>
+            </ul>
+            <p>
+                <strong>Önemli Notlar:</strong>
+            </p>
+            <ul>
+                <li>Bu araç <strong>çevrimdışı (offline)</strong> çalışır. İnternet bağlantısına ihtiyacınız yoktur.</li>
+                <li>Tüm veriler tarayıcınızın kendi hafızasında saklanır. Bu dosyayı silerseniz veya başka bir bilgisayarda açarsanız, verileriniz de silinecektir.</li>
+                <li>Bu uygulama bir <strong>e-Okul sistemi değildir.</strong> Sadece kişisel notlarınızı ve takiplerinizi kolaylaştırmak için geliştirilmiştir.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div id="historyModal" class="modal">
+    <div class="modal-content">
+        <span class="close" id="closeHistoryModal">&times;</span>
+        <h2>Tutanak Geçmişi</h2>
+        <h4 id="historyStudentName"></h4>
+        <ul id="historyList" class="history-list">
+        </ul>
+    </div>
+</div>
+
+<div id="odevTakipModal" class="modal">
+    <div class="modal-content">
+        <span class="close" id="closeOdevTakipModal">&times;</span>
+        <h2>Ödevini Yapmama Geçmişi</h2>
+        <h4 id="odevTakipStudentName"></h4>
+        <ul id="odevTakipList" class="history-list">
+        </ul>
+    </div>
+</div>
+
+<div id="pdf-recreator"></div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const classSelect = document.getElementById('class-select');
+        const studentListTableBody = document.getElementById('student-list');
+        const saveButton = document.getElementById('save-button');
+        const tutanakButton = document.getElementById('tutanak-button');
+        const odevTakipButton = document.getElementById('odev-takip-button');
+        const selectAllCheckbox = document.getElementById('select-all');
+        const saveStatusDiv = document.getElementById('save-status');
+        const teacherNameDiv = document.getElementById('teacher-name');
+        const howToUseButton = document.getElementById('how-to-use-button');
+        const howToUseModal = document.getElementById('howToUseModal');
+        const closeHowToUseModalButton = document.getElementById('closeHowToUseModal');
+
+        const tutanakModal = document.getElementById('tutanakModal');
+        const tutanakDateElement = document.getElementById('tutanak-date');
+        const pdfDownloadButton = document.getElementById('pdf-download-button');
+        const saveOnlyButton = document.getElementById('save-only-button');
+        const closeModalButton = document.querySelector('#tutanakModal .close');
+        const studentSignaturesDiv = document.getElementById('student-signatures');
+        const validationMessage = document.getElementById('validation-message');
+
+        const historyModal = document.getElementById('historyModal');
+        const historyList = document.getElementById('historyList');
+        const historyStudentName = document.getElementById('historyStudentName');
+        const closeHistoryModalButton = document.getElementById('closeHistoryModal');
+
+        const odevTakipModal = document.getElementById('odevTakipModal');
+        const odevTakipList = document.getElementById('odevTakipList');
+        const odevTakipStudentName = document.getElementById('odevTakipStudentName');
+        const closeOdevTakipModalButton = document.getElementById('closeOdevTakipModal');
+
+        const deleteTutanakButton = document.getElementById('delete-tutanak-button');
+        const deleteOdevButton = document.getElementById('delete-odev-button');
+
+        const pdfRecreatorDiv = document.getElementById('pdf-recreator');
+
+        // Sınıf ve öğrenci verileri
+        
+            const studentsByClass = {
+            '5-A': {
+    teacher: 'AYŞE AKYÜREK',
+    students: [
+        { id: 31, name: 'İKBAL ERARSLAN' },
+        { id: 32, name: 'İKRANUR AHRAZOĞLU' },
+        { id: 64, name: 'SEÇKİN DAĞDEVİR' },
+        { id: 74, name: 'EYMEN ALPARSLAN' },
+        { id: 138, name: 'ASYA SULTAN KÖSE' },
+        { id: 150, name: 'AYAZ ÖZET' },
+        { id: 171, name: 'AYŞE SUDE ULUDAĞ' },
+        { id: 214, name: 'BAHİT MUSAB SAĞLAM' },
+        { id: 256, name: 'KEREM ASLAN KANGALCI' },
+        { id: 288, name: 'SERDAR ALBALA' },
+        { id: 322, name: 'CEVAT CANTEMİR' },
+        { id: 354, name: 'DENİZ ÖMER DOĞAN' },
+        { id: 377, name: 'EBRAR KAYA' },
+        { id: 378, name: 'ECESU BIYIKOĞLU' },
+        { id: 434, name: 'ELİF KILIÇ' },
+        { id: 436, name: 'ELİF NAZ KOL' },
+        { id: 470, name: 'EMRE TOPRAK' },
+        { id: 638, name: 'FURKAN DEMİRCİ' },
+        { id: 645, name: 'GÜLDEN KILINÇ' },
+        { id: 677, name: 'HAMZA ÇELEBİ' },
+        { id: 760, name: 'HÜSEYİN BERAT EKİNCİ' },
+        { id: 797, name: 'MEHMET EFE KARAMAN' },
+        { id: 847, name: 'MERYEM ERVA SEÇİLİR' },
+        { id: 948, name: 'ÖYKÜ ELA BUDAK' },
+        { id: 990, name: 'UMUT CEYLAN' },
+        { id: 991, name: 'UMUT KEREM DURAK' },
+        { id: 996, name: 'YAĞMUR DUVAN' },
+        { id: 1009, name: 'YİĞİT AKŞEN' },
+        { id: 1024, name: 'ZEHRA TOK' },
+        { id: 1041, name: 'ZÜMRA BÜYÜKODABAŞI' },
+        { id: 1223, name: 'ZEYNEB SARE SEÇİLİR' },
+        { id: 1498, name: 'HİRA NUR URUN' },
+    ]
+},
+
+'5-B': {
+    teacher: 'ADEM GÜNEŞ',
+    students: [
+        { id: 106, name: 'ALİYE GÖÇMEN' },
+        { id: 152, name: 'AYCAN ALICI' },
+        { id: 166, name: 'AYŞE SENA MEYDAN' },
+        { id: 200, name: 'FADİME DAL' },
+        { id: 203, name: 'SELMA DAL' },
+        { id: 247, name: 'BURAK CAN ERBAŞ' },
+        { id: 327, name: 'CUMALİ EFE ÇİFTÇİ' },
+        { id: 334, name: 'ÇAĞLAR EFE UÇTUT' },
+        { id: 337, name: 'ÇAĞRI TOSUN' },
+        { id: 360, name: 'DİNUR TAŞCI' },
+        { id: 429, name: 'ELİF KAPLAN' },
+        { id: 497, name: 'ERVA KILIÇ' },
+        { id: 533, name: 'EYLÜL TÜRK' },
+        { id: 552, name: 'EYMEN AYAZ ÇEVEN' },
+        { id: 585, name: 'EYMEN ÖZTÜRK' },
+        { id: 741, name: 'HİRANUR ÖZ' },
+        { id: 794, name: 'MEHMET BARTU OKTAY' },
+        { id: 821, name: 'MELEK YÜKSEL' },
+        { id: 873, name: 'MİRAY GÜL TAŞDEMİR' },
+        { id: 900, name: 'MUSTAFA DUMAN' },
+        { id: 930, name: 'NURSENEM EROĞLU' },
+        { id: 943, name: 'ÖMER EFE GÜRBÜZER' },
+        { id: 953, name: 'POYRAZ SAT' },
+        { id: 954, name: 'RAFET YÜKSEL' },
+        { id: 987, name: 'UFUK AKSOY' },
+        { id: 988, name: 'UMUT AKTÜRK' },
+        { id: 1010, name: 'YİĞİT ALP KURNAZ' },
+        { id: 1025, name: 'ZEYNEP AKDOĞAN' },
+        { id: 1324, name: 'EBRAR KAYAPINAR' },
+    ]
+},
+
+'5-C': {
+    teacher: 'HÜLYA ALP BOZYİĞİT',
+    students: [
+        { id: 69, name: 'ECRİN DERİNGÖL' },
+        { id: 156, name: 'AHMET ÇAĞLIKÜLEKÇİ' },
+        { id: 204, name: 'TUĞÇE ÖZDEMİR' },
+        { id: 208, name: 'KENAN ERAY ARSLAN' },
+        { id: 231, name: 'BERAT TÜRK' },
+        { id: 242, name: 'BETÜL KARACA' },
+        { id: 267, name: 'ABDULLAH SAMİ ALAN' },
+        { id: 290, name: 'KEREM ÇAĞLIKÜLEKÇİ' },
+        { id: 313, name: 'CANSU ALTUN' },
+        { id: 317, name: 'CEMRE NUR AKTİ' },
+        { id: 329, name: 'ESLEM LİNA KARATAŞ' },
+        { id: 331, name: 'YİĞİT CAN SEZGİN' },
+        { id: 340, name: 'ÇINAR GÜLBUDAK' },
+        { id: 367, name: 'DURAN EGE KURT' },
+        { id: 393, name: 'EGEMEN YILMAZ' },
+        { id: 397, name: 'ELA HÜNEROĞLU' },
+        { id: 458, name: 'ELVİN GÜLBUDAK' },
+        { id: 468, name: 'NUR BÜŞRA BEDER' },
+        { id: 477, name: 'EMRULLAH GÜREL' },
+        { id: 545, name: 'EYMEN ARAS KURT' },
+        { id: 560, name: 'EYMEN ÇELİK' },
+        { id: 601, name: 'FARUK YABA' },
+        { id: 614, name: 'FATMA AYSİMA YILMAZ' },
+        { id: 836, name: 'MELİKE GÜNER' },
+        { id: 851, name: 'METEHAN BIYIKOĞLU' },
+        { id: 861, name: 'MİRAÇ ERDOĞAN' },
+        { id: 921, name: 'NEHİR ÖZ' },
+        { id: 928, name: 'NURSEL ERSOY' },
+        { id: 957, name: 'SADETTİN ANIL YILMAZ' },
+        { id: 970, name: 'SİNEJAN ÇAĞLIYAN' },
+        { id: 1000, name: 'YAKUP EYMEN KARAGÖZ' },
+        { id: 1013, name: 'YUSUF BEDİR' },
+        { id: 1029, name: 'ZEYNEP DOĞAN' },
+    ]
+},
+
+'5-D': {
+    teacher: 'ÜMİT ALPARSLAN',
+    students: [
+        { id: 65, name: 'ALİ ŞAHİN' },
+        { id: 77, name: 'AKIN ERSEN' },
+        { id: 79, name: 'EMİR SELİM CİLDAN' },
+        { id: 124, name: 'MUSTAFA KUZEY KUZUGÜDEN' },
+        { id: 127, name: 'SÜMEYYE GÖKKURT' },
+        { id: 173, name: 'AZİZ PÖKÜN' },
+        { id: 175, name: 'AZRA ÇOPUR' },
+        { id: 226, name: 'BELİS TOSUN' },
+        { id: 252, name: 'BURAK METE FISTIKCI' },
+        { id: 278, name: 'ELİF EYLÜL YALÇIN' },
+        { id: 423, name: 'ELİF GÜLNAR' },
+        { id: 455, name: 'ELİF ŞÜKRAN GÜLBAŞ' },
+        { id: 516, name: 'EYLÜL ALPASLAN' },
+        { id: 572, name: 'EYMEN ÖZÇELİK' },
+        { id: 704, name: 'HATİCENUR ÇAKAR' },
+        { id: 757, name: 'HÜSEYİN BABACAN' },
+        { id: 776, name: 'İKRA ÇELEBİ' },
+        { id: 785, name: 'MAHİR YILDIZ' },
+        { id: 786, name: 'MAHMUT ERAY ÖZKAN' },
+        { id: 791, name: 'MARİFET CEREN KAHRAMAN' },
+        { id: 844, name: 'MERT EYMEN TAPAN' },
+        { id: 907, name: 'MUZAFFER EFE TUĞLU' },
+        { id: 939, name: 'OSMAN YILDIZ' },
+        { id: 967, name: 'SEMİHA YÜCESOY' },
+        { id: 972, name: 'SİNEMİS AKKUŞ' },
+        { id: 975, name: 'SUDENAZ SUN' },
+        { id: 981, name: 'TAHA ALP ARSLAN' },
+        { id: 1003, name: 'YASEMİN YILDIZ' },
+        { id: 1034, name: 'ZEYNEP SALIZAK' },
+    ]
+},
+
+'5-E': {
+    teacher: 'KEVSER DİRLİKYAPAN',
+    students: [
+        { id: 4, name: 'ZEHRA KARAARSLAN' },
+        { id: 30, name: 'AKİF EYMEN TOSUN' },
+        { id: 78, name: 'AKIN KULA' },
+        { id: 87, name: 'ALİ HİKMET ARSLAN' },
+        { id: 136, name: 'ASUMAN ERVA BAKAR' },
+        { id: 158, name: 'AYSU ÇAPAR' },
+        { id: 189, name: 'AZRA KAZANCIK' },
+        { id: 219, name: 'BEDİRHAN ARIK' },
+        { id: 270, name: 'ALYANUR MEMİŞ' },
+        { id: 273, name: 'AYŞE MEMİŞ' },
+        { id: 276, name: 'YUSUF EMRE ÖZÜGÜZEL' },
+        { id: 293, name: 'POYRAZ TAŞKÖPRÜ' },
+        { id: 324, name: 'CEYLİN SARI' },
+        { id: 357, name: 'DEREN GÖZAÇIK' },
+        { id: 387, name: 'EGE DALCI' },
+        { id: 427, name: 'ELİF GÜNGÖR' },
+        { id: 481, name: 'ERAY AYDEMİR' },
+        { id: 563, name: 'EYMEN EFE ÇAĞLAYAN' },
+        { id: 619, name: 'FAZLI KEREM GÜR' },
+        { id: 626, name: 'FEVZİ ALP ŞİMŞEK' },
+        { id: 740, name: 'HİRANUR ÇİLDAŞ' },
+        { id: 769, name: 'İBRAHİM KEREM ARSLAN' },
+        { id: 792, name: 'MASAL GÜL AKBULUT' },
+        { id: 843, name: 'MENŞURE KALEM' },
+        { id: 845, name: 'MERVE SALMAN' },
+        { id: 891, name: 'MUHAMMET EGE KARAKUŞ' },
+        { id: 893, name: 'MURAT EFE TOPAK' },
+        { id: 941, name: 'ÖMER DOĞAN İPEKSOY' },
+        { id: 964, name: 'SELİM GÜNEŞ' },
+        { id: 979, name: 'ŞERAFETTİN SIĞIRCI' },
+        { id: 983, name: 'TALHA EMİR KAVUN' },
+        { id: 1028, name: 'ZEYNEP BUĞLEM KENGER' },
+    ]
+},
+
+'5-F': {
+    teacher: 'İSMAİL BESLER',
+    students: [
+        { id: 28, name: 'ABDUL SAMED AKSOY' },
+        { id: 48, name: 'NAHİDE ÖZSOY' },
+        { id: 73, name: 'AHMET YILMAZ' },
+        { id: 100, name: 'ALİ YÜCEL' },
+        { id: 105, name: 'MUHAMMET TALHA TEMEL' },
+        { id: 114, name: 'ONUR AĞCA' },
+        { id: 125, name: 'ARAF MİRAÇ GÜRCAN' },
+        { id: 165, name: 'AYŞE NUR AKGÜNEŞ' },
+        { id: 168, name: 'MELİKŞAH YILMAZ' },
+        { id: 254, name: 'BUSE YAŞAR' },
+        { id: 281, name: 'HAMZA EYMEN AĞARTAN' },
+        { id: 314, name: 'CEMRE DURU KAPLAN' },
+        { id: 381, name: 'ECRİN KOÇKAR' },
+        { id: 388, name: 'EGE KEÇELİ' },
+        { id: 421, name: 'ELİF GENÇASLAN' },
+        { id: 448, name: 'ELİF SU SEÇİLMİŞ' },
+        { id: 650, name: 'GÜLSEREN ÖZKURT' },
+        { id: 724, name: 'HİRA KARAKOÇ' },
+        { id: 781, name: 'İKRASU TAŞDELEN' },
+        { id: 800, name: 'MEHMET EREN BAYRAM' },
+        { id: 850, name: 'MERYEM YAZGAN' },
+        { id: 896, name: 'MURAT PUMAK' },
+        { id: 908, name: 'NECDET UĞUŞ' },
+        { id: 923, name: 'NESLİHAN AYATA' },
+        { id: 946, name: 'ÖMER ŞAHİNTÜRK' },
+        { id: 980, name: 'ŞEVVAL DELİOĞLU' },
+        { id: 984, name: 'TALHA YILDIZ' },
+        { id: 994, name: 'YAĞMUR AKGEDİK' },
+        { id: 1018, name: 'YUSUF KERİM HÜYÜK' },
+        { id: 1035, name: 'ZEYNEP SU ÇİFTÇİ' },
+        { id: 1036, name: 'ZEYNEP ŞAHİNTÜRK' },
+    ]
+},
+
+'5-G': {
+    teacher: 'EMİNE AYDOĞ TAŞ',
+    students: [
+        { id: 2, name: 'MİRAÇ SELVİ' },
+        { id: 85, name: 'ZEYNEP FEYZA KUŞ' },
+        { id: 97, name: 'METEHAN ALPARSLAN' },
+        { id: 129, name: 'ILGAZ EREN DURAN' },
+        { id: 217, name: 'BARAN KUŞOĞLU' },
+        { id: 218, name: 'BEDİR SARP' },
+        { id: 319, name: 'CEMRE TEKİR' },
+        { id: 402, name: 'ELİF AKTÜRK' },
+        { id: 431, name: 'ERSOY ÖZBULDUK' },
+        { id: 450, name: 'ELİF SU YILDIZ' },
+        { id: 487, name: 'ERTUĞRUL TÜRKMEN' },
+        { id: 531, name: 'EYLÜL ESLEM BAĞCI' },
+        { id: 640, name: 'FURKAN PEKER' },
+        { id: 657, name: 'HACI EMİR MENGÜTAŞ' },
+        { id: 659, name: 'HACI MAHMUT BALCI' },
+        { id: 712, name: 'HAZAL AFŞAR' },
+        { id: 810, name: 'MEHMET SALİH BOZDEMİR' },
+        { id: 880, name: 'MİSLİNA SARP' },
+        { id: 937, name: 'OĞUZ KAĞAN ZENGİNTEPE' },
+        { id: 940, name: 'ÖMER CAN TAŞCI' },
+        { id: 955, name: 'RAMAZAN CAN ÇETİNKAYA' },
+        { id: 959, name: 'SAHRA HİŞİR' },
+        { id: 960, name: 'SALİHA ÇİFTÇİ' },
+        { id: 965, name: 'SELİN SEZGİ BOSTANCI' },
+        { id: 969, name: 'SILA BAYKAN' },
+        { id: 1071, name: 'ZEYNEP TUNÇ' },
+        { id: 1327, name: 'ŞERİFE COŞKUN' },
+    ]
+},
+
+'5-H': {
+    teacher: 'HASAN ERDAŞ',
+    students: [
+        { id: 62, name: 'ADEM EFE SEYFİ' },
+        { id: 140, name: 'AYAZ BULUT' },
+        { id: 184, name: 'ARDA AVKIN' },
+        { id: 197, name: 'NİSA AVKIN' },
+        { id: 210, name: 'KENAN FERAT' },
+        { id: 227, name: 'BERAT HÜSEYİN İNANER' },
+        { id: 283, name: 'MUAMMER AFŞİN OLUR' },
+        { id: 285, name: 'YASİN KARA' },
+        { id: 339, name: 'ÇINAR BAHADIR' },
+        { id: 373, name: 'EBRAR EYLÜL BAYAR' },
+        { id: 405, name: 'ELİF AYNA' },
+        { id: 415, name: 'ELİF BEYZA SAKARYA' },
+        { id: 417, name: 'ELİF ESİLA TURAN' },
+        { id: 498, name: 'ESALETTİN MİRAÇ ŞAHİN' },
+        { id: 526, name: 'EYLÜL DURU SİNDAL' },
+        { id: 567, name: 'EYMEN MEMİŞ' },
+        { id: 589, name: 'EYMEN TAHA PAMUK' },
+        { id: 656, name: 'GÜLSEREN ÜLKER' },
+        { id: 721, name: 'HİFA BEREN OZAN' },
+        { id: 737, name: 'HİRA NUR ERDOĞAN' },
+        { id: 765, name: 'HÜSEYİN BERK KARAKOÇ' },
+        { id: 766, name: 'HÜSEYİN KAAN GELMEZ' },
+        { id: 814, name: 'MELEK BİNNAZ GÖNEN' },
+        { id: 870, name: 'MİRAY BALKAYA' },
+        { id: 886, name: 'MUHAMMED EMİR DANACI' },
+        { id: 951, name: 'PINAR ERARSLAN' },
+        { id: 952, name: 'POYRAZ KAYGISIZ' },
+        { id: 977, name: 'ŞENNUR MUSLU' },
+        { id: 1020, name: 'YUSUF REMZİ KOÇ' },
+        { id: 1328, name: 'TUANA TOPAL' },
+    ]
+},
+
+'5-I': {
+    teacher: 'AHMET ERARSLAN',
+    students: [
+        { id: 20, name: 'YAĞIZ ALBUSTANLI' },
+        { id: 46, name: 'MEHMET KULA' },
+        { id: 68, name: 'AHMET BİREKUL' },
+        { id: 81, name: 'HİRA ERDOĞAN' },
+        { id: 157, name: 'AYSILA ÜLKÜ KAYA' },
+        { id: 195, name: 'AZRA YAĞMUR' },
+        { id: 259, name: 'KÜBRA ACAR' },
+        { id: 306, name: 'ÖZLEM ÖZDOĞAN' },
+        { id: 384, name: 'ECRİN ÖZDEMİR' },
+        { id: 414, name: 'ELİF BEYZA EROĞLU' },
+        { id: 462, name: 'EMİR ALİİHSAN GÜRLEK' },
+        { id: 480, name: 'ENES ÇİFTCİ' },
+        { id: 612, name: 'FATİH RIZA AY' },
+        { id: 616, name: 'FATMA NAZ ÇAKIR' },
+        { id: 692, name: 'HATİCE NAZ KUTLU' },
+        { id: 720, name: 'HAZAL KILIÇ' },
+        { id: 742, name: 'HİRANUR YILDIRIM' },
+        { id: 801, name: 'MEHMET EREN SELÇUK' },
+        { id: 899, name: 'MUSTAFA BAKİ KURAK' },
+        { id: 924, name: 'NİSA NUR SUVEREN' },
+        { id: 932, name: 'NURULLAH AKÇAKOCA' },
+        { id: 949, name: 'ÖYKÜ NAZ YAŞAR' },
+        { id: 966, name: 'SEMİH AKPINAR' },
+        { id: 976, name: 'SULTAN ZEYNEB AY' },
+        { id: 978, name: 'ŞENOL EFE AYDOĞAN' },
+        { id: 986, name: 'TÜRKAN KEÇECİ' },
+        { id: 1011, name: 'YİĞİT METE SIZMAZ' },
+        { id: 1012, name: 'YUNUSEMRE ULUHAN' },
+        { id: 1014, name: 'YUSUF KAYA' },
+        { id: 1230, name: 'ZÜLFİKAR CİNDARLI' },
+    ]
+},
+
+'5-J': {
+    teacher: 'SÜMEYRA GÜRCAN',
+    students: [
+        { id: 23, name: 'ÇINAR DEMİRHAN' },
+        { id: 24, name: 'BUMİN BAYBARS ER' },
+        { id: 34, name: 'FİLİZ DUR' },
+        { id: 142, name: 'SAFA PUMAK' },
+        { id: 187, name: 'AZRA HERDEM' },
+        { id: 201, name: 'KAHRAMAN KUTAY' },
+        { id: 216, name: 'BATIN TANBAY' },
+        { id: 240, name: 'BEREN ŞAHİN' },
+        { id: 245, name: 'BUĞLEM YILMAZ' },
+        { id: 257, name: 'KEREM ÖZDEN' },
+        { id: 344, name: 'ÇINAR TUĞRA ERKEK' },
+        { id: 365, name: 'DÖNDÜ ERVA SERVİ' },
+        { id: 368, name: 'DURSUN GÜNAY' },
+        { id: 461, name: 'ELYA DOĞAN' },
+        { id: 739, name: 'HİRANUR BULUT' },
+        { id: 746, name: 'HÜMA SULTAN CANTÜRK' },
+        { id: 751, name: 'HÜSEYİN AYBERK ALTUNTAŞ' },
+        { id: 768, name: 'IRMAK KÖSE' },
+        { id: 878, name: 'MİRAY HATUN FIRAT' },
+        { id: 904, name: 'MUSTAFA KURAK' },
+        { id: 920, name: 'NEHİR KÖSE' },
+        { id: 947, name: 'ÖMER YAĞMUR' },
+        { id: 961, name: 'SAMET ALTIPARMAK' },
+        { id: 963, name: 'SEFA AKPINAR' },
+        { id: 971, name: 'SİNEM MERTEL' },
+        { id: 985, name: 'TUNAHAN KEMERTAŞ' },
+        { id: 995, name: 'YAĞMUR ÇİLSAL' },
+        { id: 1325, name: 'ELİF EVCİ' },
+        { id: 1326, name: 'HAVVA ECE YEŞİLYURT' },
+    ]
+},
+
+'6-A': {
+    teacher: 'MULLA MAHMUT ÇAPAR',
+    students: [
+        { id: 6, name: 'ABDULLAH ERKAYA' },
+        { id: 53, name: 'AHSEN ÇETİN' },
+        { id: 82, name: 'ALİ SOYKAN BAYKAN' },
+        { id: 112, name: 'HAMZA ERKOÇ' },
+        { id: 241, name: 'BUĞRAHAN YAVUZ' },
+        { id: 307, name: 'DENİZ BERK BUĞURCU' },
+        { id: 341, name: 'ECRİN KENGER' },
+        { id: 358, name: 'EFLİN AKKOÇ' },
+        { id: 400, name: 'ELİF SUDE BAŞ' },
+        { id: 435, name: 'EMİRHAN SAFTAN' },
+        { id: 678, name: 'İLAY BERRA KESKİN' },
+        { id: 708, name: 'MAKSUT EFE ERSÖNMEZ' },
+        { id: 729, name: 'MEHMET KADİR EFE KARADENİZ' },
+        { id: 748, name: 'MELİKE ŞAHİN' },
+        { id: 762, name: 'MİRAÇ BALKAYA' },
+        { id: 779, name: 'MUHAMMET ALİ AKBAY' },
+        { id: 834, name: 'ÖMÜR KAAN ERDOĞAN' },
+        { id: 838, name: 'RABİA COŞKUNER' },
+        { id: 848, name: 'RUMEYSA GÖCEK' },
+        { id: 857, name: 'SAİD BERK ÖZER' },
+        { id: 885, name: 'TUBA ASLAN' },
+        { id: 918, name: 'ZENNURE UYAR' },
+        { id: 931, name: 'ZEYNEP YALÇIN' },
+        { id: 1435, name: 'ECRİN YILDIZ' },
+    ]
+},
+
+'6-B': {
+    teacher: 'MUSTAFA GÜNEŞ',
+    students: [
+        { id: 1, name: 'ABDULHAKİM KAYA' },
+        { id: 14, name: 'ABDULLAH YAHYA İLTER' },
+        { id: 25, name: 'AHMET BERKE ALTOKA' },
+        { id: 83, name: 'ALİ ÜLKER' },
+        { id: 123, name: 'AYFER CEYLİN KARADAVUT' },
+        { id: 194, name: 'AZAT AKALP' },
+        { id: 198, name: 'BARAN ÖZTÜRK' },
+        { id: 215, name: 'BERAT POYRAZ TUZLALI' },
+        { id: 318, name: 'DİLAGÜL ÇALIK' },
+        { id: 451, name: 'ERVA ERKAN' },
+        { id: 486, name: 'EYLÜL TAŞHAN' },
+        { id: 579, name: 'HALİT YILMAZ' },
+        { id: 582, name: 'HASAN POLAT' },
+        { id: 610, name: 'HİRA KILIÇDAĞI' },
+        { id: 725, name: 'MEHMET EMİN KARAHAN' },
+        { id: 754, name: 'MERYEM AYDOĞDU' },
+        { id: 807, name: 'NEŞE YURDAKUL' },
+        { id: 813, name: 'NİSA TEKİN' },
+        { id: 815, name: 'NİSANUR KAYA' },
+        { id: 884, name: 'TUANA AKGÜN' },
+        { id: 888, name: 'TUĞÇE AKGÜN' },
+        { id: 927, name: 'ZEYNEP SUDE KURAK' },
+        { id: 934, name: 'ZEYNEP ZÜLAL KUZUCU' },
+        { id: 1555, name: 'ZEYNEP AFŞAR' },
+        { id: 1807, name: 'ŞEMSETTİN EMİR ARSLAN' },
+    ]
+},
+
+'6-C': {
+    teacher: 'İSMAİL GAYGISIZ',
+    students: [
+        { id: 205, name: 'BERAT BALOĞLU' },
+        { id: 244, name: 'BÜŞRA ALTIBUĞA' },
+        { id: 258, name: 'MUSTAFA UMUT ERKAN' },
+        { id: 346, name: 'EFE AYDIN' },
+        { id: 380, name: 'ELİF ÇELEBİ' },
+        { id: 391, name: 'ELİF NAZ YILMAZ' },
+        { id: 433, name: 'EMİRHAN KILIÇ' },
+        { id: 483, name: 'EYLÜL MİRA ALTIPARMAK' },
+        { id: 489, name: 'EYMEN DAĞDEVİREN' },
+        { id: 518, name: 'EYLÜL POYRAZ' },
+        { id: 534, name: 'GAZİ EREN KIRMIZIARSLAN' },
+        { id: 549, name: 'GÖKTUĞ SOYSAL' },
+        { id: 620, name: 'HİRA NUR COŞKUN' },
+        { id: 734, name: 'MEHMET TUNA ERAVŞAR' },
+        { id: 755, name: 'MERYEM CEYLİN ARIKAN' },
+        { id: 802, name: 'NEHİR BARKUZ' },
+        { id: 824, name: 'NURMİNA AKSOY' },
+        { id: 826, name: 'OĞUZHAN KARAKÖSE' },
+        { id: 829, name: 'ORHAN EMİN GÖNÜLTAŞ' },
+        { id: 839, name: 'RABİA KARADURMUŞ' },
+        { id: 859, name: 'SAMIRA MALSURGENOVA' },
+        { id: 860, name: 'SEHER DOĞAN' },
+        { id: 882, name: 'TALHA ŞEN' },
+        { id: 887, name: 'TUĞBA AKKAYA' },
+        { id: 912, name: 'YUSUF BERAT İNCE' },
+        { id: 915, name: 'YUSUF TOPUZ' },
+        { id: 917, name: 'ZELİHA ÖZTÜRK' },
+        { id: 935, name: 'ZÜLAL FEYZA FAYDALI' },
+    ]
+},
+
+'6-D': {
+    teacher: 'EBRU KAPLAN',
+    students: [
+        { id: 22, name: 'ESİLA DOĞAN' },
+        { id: 47, name: 'ABDUSSAMET POLAT' },
+        { id: 56, name: 'ALİ BAĞCI' },
+        { id: 121, name: 'ATUF YILDIZ' },
+        { id: 209, name: 'BERAT EFE MERTASLAN' },
+        { id: 262, name: 'CELAL BAYRAM' },
+        { id: 302, name: 'CUMA EMİR OKUYUCU' },
+        { id: 364, name: 'ELA ÇAKIR' },
+        { id: 430, name: 'SUDENAZ DURMAZ' },
+        { id: 561, name: 'GÜLER İLAYDA ARIK' },
+        { id: 564, name: 'GÜLER SARIÇİÇEK' },
+        { id: 573, name: 'HALİL İBRAHİM ARIK' },
+        { id: 668, name: 'İKRA KARASU' },
+        { id: 674, name: 'İKRANUR SARIKAYA' },
+        { id: 705, name: 'KÜBRA İÇÖZ' },
+        { id: 763, name: 'MİRAÇ TAMER' },
+        { id: 775, name: 'MUHAMMED KEREM ER' },
+        { id: 846, name: 'RANA GÖNENLİ' },
+        { id: 863, name: 'SELMA BÜYÜKÖZTÜRK' },
+        { id: 877, name: 'SÜMEYRA GÜNDÜZ' },
+        { id: 901, name: 'YAĞMUR SERÇE' },
+        { id: 906, name: 'YILMAZ GÖRÜR' },
+        { id: 914, name: 'YUSUF TAHA BOSTAN' },
+        { id: 922, name: 'ZEYNEP ARİFE DOĞAN' },
+        { id: 1436, name: 'EMİRHAN DESTANLI' },
+    ]
+},
+
+'6-E': {
+    teacher: 'SERDAR DUMAN',
+    students: [
+        { id: 26, name: 'AHMET BERKE ARI' },
+        { id: 54, name: 'ALEM TEKEL' },
+        { id: 160, name: 'AYSİMA ŞAHİN' },
+        { id: 202, name: 'BEKİR EYMEN ALICI' },
+        { id: 234, name: 'BİLAL ÖNDER' },
+        { id: 251, name: 'CANAN ASLAN' },
+        { id: 287, name: 'CELİLE KÖKSAL' },
+        { id: 294, name: 'CEMAL EFE EKİNCİ' },
+        { id: 310, name: 'DENİZ DEMİR' },
+        { id: 437, name: 'EMRE BERK AKTİ' },
+        { id: 445, name: 'ENVER AVCI' },
+        { id: 457, name: 'ESMA SOY' },
+        { id: 530, name: 'FURKAN ÖZHAN' },
+        { id: 539, name: 'GÖKTUĞ NİZAMİ TOSUN' },
+        { id: 605, name: 'HAYRİYE EYLÜL DEMİR' },
+        { id: 615, name: 'HİRA NUR BİÇER' },
+        { id: 647, name: 'HİRANUR ŞAN' },
+        { id: 661, name: 'IRMAK MİNEL KADİMLİ' },
+        { id: 688, name: 'KASIM BİLGİN' },
+        { id: 767, name: 'MUHAMMED AKIN AKKAYA' },
+        { id: 825, name: 'NUSRET ÖZTÜRK' },
+        { id: 875, name: 'SÜHEYLA TEMİZYÜREK' },
+        { id: 916, name: 'ZELİHA CEYLAN' },
+        { id: 1556, name: 'GÖKHAN AYDOĞAN' },
+    ]
+},
+
+'6-F': {
+    teacher: 'FATMA PEKER',
+    students: [
+        { id: 19, name: 'YUSUF DUMAN' },
+        { id: 21, name: 'ABDÜLKADİR BOZKURT' },
+        { id: 115, name: 'YUSUF CAN KAŞKAYA' },
+        { id: 151, name: 'AYSİMA KAYA' },
+        { id: 229, name: 'BERRİN KULA' },
+        { id: 250, name: 'BÜŞRA KARA' },
+        { id: 264, name: 'OSMAN OĞUZHAN GÖK' },
+        { id: 265, name: 'ASLI ARSLAN' },
+        { id: 300, name: 'CEYHUN KARABULUTLU' },
+        { id: 490, name: 'HASAN AKPINAR' },
+        { id: 532, name: 'FURKAN YEŞİLDAL' },
+        { id: 570, name: 'NURAN ELANUR MAVİLİ' },
+        { id: 598, name: 'HATİCE KÜBRA TAŞCI' },
+        { id: 672, name: 'İKRANUR KÖKKAYA' },
+        { id: 681, name: 'İSMAİL ERGENE' },
+        { id: 764, name: 'MİRAÇ YEŞİLDAL' },
+        { id: 780, name: 'MUHAMMET GAZİ ÖZDEMİR' },
+        { id: 828, name: 'ONUR BERA ALKOÇ' },
+        { id: 849, name: 'RUVEYDA AKGÜL' },
+        { id: 864, name: 'SELVİNAZ ŞİMŞEK' },
+        { id: 874, name: 'SUDENAZ KAYIR' },
+        { id: 903, name: 'YEŞİM KOÇAK' },
+        { id: 929, name: 'ZEYNEP YAĞMUR' },
+        { id: 1001, name: 'VAHİDE EGİLMEZ' },
+    ]
+},
+
+'6-G': {
+    teacher: 'SEMRA BAYHAN',
+    students: [
+        { id: 92, name: 'ALPEREN COŞKUN' },
+        { id: 96, name: 'MERVE MARAŞLI' },
+        { id: 190, name: 'AYTEKİN ÖZGÜL' },
+        { id: 235, name: 'BUĞLEM ÖZCAN ÖZGÜL' },
+        { id: 332, name: 'EBRAR BARAZ' },
+        { id: 338, name: 'ECRİN ESİLA DEMİR' },
+        { id: 375, name: 'BERRE ESMA BAYRAM' },
+        { id: 379, name: 'ELİF AKTOPRAK' },
+        { id: 449, name: 'ERTUĞRUL YİĞİT UYANIK' },
+        { id: 513, name: 'FATIMA ZEHRA BAŞTÜRK' },
+        { id: 559, name: 'İRFAN DALMIŞ' },
+        { id: 571, name: 'HACER OFLAZ' },
+        { id: 575, name: 'HALİL İBRAHİM YAĞMUR' },
+        { id: 680, name: 'İSMAİL EMİR ŞİMŞEK' },
+        { id: 715, name: 'MEHMET ÇAKIR ERKEN' },
+        { id: 756, name: 'MERYEM SEDA BOLAT' },
+        { id: 811, name: 'NİSA NUR KALAY' },
+        { id: 854, name: 'RÜZGAR KUBİLAY TOSUN' },
+        { id: 895, name: 'UFUK EGE BOZBIYIK' },
+        { id: 909, name: 'YUNUS EMRE CEYLAN' },
+        { id: 919, name: 'ZEYNEB ALTINÖZ' },
+        { id: 1437, name: 'ASIM EYMEN YÜKSEL' },
+        { id: 1438, name: 'ECRİN ÇİLKOPARAN' },
+        { id: 1439, name: 'MAHMUT YİĞİT' },
+    ]
+},
+
+'6-H': {
+    teacher: 'MEHMET ÇAĞLIKÜLEKÇİ',
+    students: [
+        { id: 15, name: 'ABDÜLKADİR BOSTAN' },
+        { id: 44, name: 'AHMET CİNGÖZ' },
+        { id: 145, name: 'AYSİMA ÇELİK' },
+        { id: 172, name: 'AYSU KAVUNCUOĞLU' },
+        { id: 181, name: 'AYŞE KOYUTÜRK' },
+        { id: 243, name: 'BUKET ERKEN' },
+        { id: 321, name: 'DOĞANUR TUTKU SEVİM' },
+        { id: 326, name: 'DURAN MARAŞLI' },
+        { id: 366, name: 'ELA ŞAHİN' },
+        { id: 399, name: 'ELİF SENA BİRKARA' },
+        { id: 410, name: 'EMİNE NİSA YILMAZ' },
+        { id: 432, name: 'EMİR TALHA DOĞAN' },
+        { id: 452, name: 'ESİLA SİMAY ÖZCAN' },
+        { id: 479, name: 'EYLÜL KURNAZ' },
+        { id: 510, name: 'FATIMA BASAT' },
+        { id: 514, name: 'FATİH EMİR' },
+        { id: 665, name: 'İBRAHİM BUGUR' },
+        { id: 758, name: 'MESUTHAN TÜTÜN' },
+        { id: 761, name: 'MİRA ADA ÇELEBİ' },
+        { id: 777, name: 'MUHAMMED YUSUF POLAT' },
+        { id: 789, name: 'MUSTAFA SAİD KÜÇÜK' },
+        { id: 837, name: 'ÖZKAN KORKMAZ' },
+        { id: 862, name: 'SELİM ÖKSÜM' },
+        { id: 868, name: 'SENA DUMAN' },
+        { id: 925, name: 'ZEYNEP KUŞ' },
+    ]
+},
+
+'6-I': {
+    teacher: 'AHMET ERARSLAN',
+    students: [
+        { id: 75, name: 'TÜRKAN CEYLİN SU DEMİRCİ' },
+        { id: 370, name: 'ELÇİN KAYA' },
+        { id: 398, name: 'ELİF OKTAY' },
+        { id: 413, name: 'ZEHRA YILDIZ' },
+        { id: 440, name: 'EMRE KILIÇASLAN' },
+        { id: 454, name: 'ESMA MARAŞLI' },
+        { id: 495, name: 'EZGİ EJDER' },
+        { id: 499, name: 'FADİME GÜL ÇALHAN' },
+        { id: 528, name: 'FURKAN KAYAPINAR' },
+        { id: 590, name: 'HATİCE AKDOĞAN' },
+        { id: 629, name: 'HİRA NUR TOKMAK' },
+        { id: 636, name: 'HİRA ŞİMŞEK' },
+        { id: 666, name: 'İBRAHİM EFE TAŞKIRAN' },
+        { id: 670, name: 'İKRANUR AKDOĞAN' },
+        { id: 679, name: 'İLAYDA ÖZYURT' },
+        { id: 682, name: 'KAAN GÖKKAYAK' },
+        { id: 713, name: 'MEHMET CAN AKBAŞ' },
+        { id: 736, name: 'MEHMET YİĞİT GÜMÜŞ' },
+        { id: 749, name: 'MELİS KARABACAK' },
+        { id: 809, name: 'NİSA ÇİÇEK' },
+        { id: 872, name: 'SENAİ BERK DUMAN' },
+        { id: 881, name: 'ŞURA UZUN' },
+        { id: 883, name: 'TOPRAK BAYTAR' },
+        { id: 913, name: 'YUSUF METİN' },
+        { id: 926, name: 'ZEYNEP SARAÇ' },
+        { id: 1905, name: 'ELİF NAZ TUFAN' },
+    ]
+},
+
+'7-A': {
+    teacher: 'AYŞE AĞCA',
+    students: [
+        { id: 3, name: 'EGE KILIÇ' },
+        { id: 98, name: 'AYŞENUR ÖZGEN' },
+        { id: 182, name: 'DILA DURKUT' },
+        { id: 274, name: 'FURKAN NAMLI' },
+        { id: 299, name: 'ENES HEYBETLİ' },
+        { id: 372, name: 'ENES KUTAY AYDIN' },
+        { id: 424, name: 'SEVİM ASLAN' },
+        { id: 519, name: 'HAKAN YILDIZ' },
+        { id: 521, name: 'HAFİZE İKRA ÇALIŞ' },
+        { id: 583, name: 'HATİCE TAŞKIN' },
+        { id: 643, name: 'MUHAMMED ARIF BAHÇEBAŞI' },
+        { id: 651, name: 'MİRAÇ AKGEDİK' },
+        { id: 653, name: 'METEHAN DAL' },
+        { id: 662, name: 'MERT YILMAZ CANER' },
+        { id: 690, name: 'KARDELEN ŞİMŞEK' },
+        { id: 699, name: 'İLKE DENİZ KAYAALTI' },
+        { id: 714, name: 'SANİYE YAĞMUR GÜZİDE' },
+        { id: 726, name: 'RUVEYDA ÖZBAŞI' },
+        { id: 750, name: 'NEHİR TAŞDEMİR' },
+        { id: 771, name: 'MUSTAFA CEYLAN' },
+        { id: 817, name: 'TUĞÇE CEREN ÇİMEN' },
+        { id: 818, name: 'TUĞÇE KÖK' },
+        { id: 827, name: 'UMUT ALI ÇILGIN' },
+        { id: 871, name: 'ZEYNEP KARACA' },
+        { id: 1318, name: 'MERVE YILDIZ' },
+        { id: 1444, name: 'YELİZ ALKAYA' },
+        { id: 1506, name: 'ABDULKADİR ARDIÇ' },
+        { id: 1707, name: 'UMUT BARAN KARA' },
+    ]
+},
+
+'7-B': {
+    teacher: 'BÜKET GEZGİN',
+    students: [
+        { id: 36, name: 'AZRA GÜL SALOR' },
+        { id: 42, name: 'AHMET CAN BİLGİLİ' },
+        { id: 50, name: 'AHMET SERTŞAHİN' },
+        { id: 80, name: 'ASYA BERİL ARAL' },
+        { id: 84, name: 'ASYA ERDOĞAN' },
+        { id: 107, name: 'BELİNAY OĞUL' },
+        { id: 177, name: 'DENİZ HAN SÜKSÜNLÜ' },
+        { id: 222, name: 'NİSA NUR TİFTİK' },
+        { id: 223, name: 'ECRİN SU ARSLAN' },
+        { id: 236, name: 'EGE YILMAZ' },
+        { id: 261, name: 'ELİF NAZ DEMİR' },
+        { id: 272, name: 'AHMET CAN BAYRAM' },
+        { id: 348, name: 'ERSAN SAMET AYBAS' },
+        { id: 439, name: 'YUSUF EREN TÜRKMEN' },
+        { id: 511, name: 'FATMANUR ABAY' },
+        { id: 517, name: 'FIRAT MERMER' },
+        { id: 550, name: 'GAMZE MINA ÖZSOY' },
+        { id: 568, name: 'ŞERİFE ÇAM' },
+        { id: 577, name: 'HANIFE ÖZKAN' },
+        { id: 627, name: 'HÜMEYRA KILIÇ' },
+        { id: 669, name: ' ΚAYRA SEÇİLMİŞ' },
+        { id: 675, name: 'MEHMET ERDEM BAHADIR' },
+        { id: 676, name: 'MEHMET EFE BIYIKOĞLU' },
+        { id: 719, name: 'SALİH KÜÇÜKERSÖZ' },
+        { id: 784, name: 'SENA ÜLKER' },
+        { id: 962, name: 'CUMA ERSAYIN' },
+    ]
+},
+
+'7-C': {
+    teacher: 'MEHMET KUTLU',
+    students: [
+        { id: 95, name: 'AYŞE ELA ELİBÜYÜK' },
+        { id: 101, name: 'BERİN GÖRGEN' },
+        { id: 111, name: 'ADA KARAKUŞ' },
+        { id: 116, name: 'BERKAY KAAN AYDIN' },
+        { id: 139, name: 'BEYZA TANRIVERDİ' },
+        { id: 143, name: 'AHMET CEYHAN' },
+        { id: 207, name: 'YUSUF ANIL AKSOY' },
+        { id: 249, name: 'ELA BUĞLEM KAAN' },
+        { id: 284, name: 'ELİF TUMAN' },
+        { id: 295, name: 'BUĞLEM CEYLİN GÖKSU' },
+        { id: 296, name: 'EMRAH KAAN BAL' },
+        { id: 298, name: 'ENBİYA YİĞİT YAYAN' },
+        { id: 335, name: 'ERCAN BERAT KÖŞKER' },
+        { id: 389, name: 'EYLÜL BEREN YALÇIN' },
+        { id: 444, name: 'SAFİYE NİRA ERDOĞAN' },
+        { id: 538, name: 'GÖZDE BÜYÜKÖZTÜRK' },
+        { id: 639, name: 'İKRA NUR ÖZDİN' },
+        { id: 649, name: 'MIRAÇ BİÇEN' },
+        { id: 667, name: 'MEHMET YÜCEL ANGIN' },
+        { id: 745, name: 'NERİS BAYDİLLİ' },
+        { id: 816, name: 'TALHA SEVİM' },
+        { id: 833, name: 'UTKU KILIÇ' },
+        { id: 842, name: 'YAHYA MERT DURAN' },
+        { id: 852, name: 'YUNUS EMRE BATIR' },
+        { id: 1005, name: 'SEYİD AHMET USLU' },
+        { id: 1500, name: 'FURKAN ARSLAN' },
+    ]
+},
+
+'7-D': {
+    teacher: 'YUSUF TURAN',
+    students: [
+        { id: 10, name: 'METİN GAZİ ALAN' },
+        { id: 17, name: 'BARAN ÜNVER' },
+        { id: 39, name: 'ADEM EFE DANACI' },
+        { id: 45, name: 'AHMET FURKAN GÜVENÇ' },
+        { id: 86, name: 'AYÇA ORMAN' },
+        { id: 88, name: 'MERVE NUR ÇAPAR' },
+        { id: 108, name: 'EMİNE REYYAN AKKİLLİ' },
+        { id: 117, name: 'BERRİN YAĞMUR ARSLAN' },
+        { id: 148, name: 'TUNAHAN DELİKUŞ' },
+        { id: 155, name: 'CEMRE BAHADIR' },
+        { id: 289, name: 'NISANUR ŞEN' },
+        { id: 305, name: 'ZEYNEP AKSOY' },
+        { id: 376, name: 'ESMA NUR GÜLTEKİN' },
+        { id: 382, name: 'ESMA ŞAHİN' },
+        { id: 446, name: 'GAMZE SENA GÜNGÖR' },
+        { id: 654, name: 'AYŞE NUR GÜLEY' },
+        { id: 673, name: 'MEHMET GÖKER DOĞAN' },
+        { id: 697, name: 'İNCİ CİNGÖZ' },
+        { id: 700, name: 'ELISA ER' },
+        { id: 702, name: 'MUHAMMED EMİN COŞKUN' },
+        { id: 710, name: 'MUHAMMET HAMZA KURGA' },
+        { id: 795, name: 'SEYFETTİN EFE SAĞIRKAYA' },
+        { id: 808, name: 'SÜMEYRA ALTUNBAS' },
+        { id: 820, name: 'TUĞRA ÇETİN' },
+        { id: 855, name: 'YUSUF KARAMAHMUT' },
+        { id: 1017, name: 'HACI ABDULLAH ÖZSOY' },
+    ]
+},
+
+'7-E': {
+    teacher: 'DAVUT DOĞAN',
+    students: [
+        { id: 40, name: 'AHMET BUĞRA ASLAN' },
+        { id: 52, name: 'ÖZGE AĞCA' },
+        { id: 94, name: 'SELEN GÜNEŞ' },
+        { id: 135, name: 'BEYZA NUR CİNGÖZ' },
+        { id: 144, name: 'BÜŞRA AKKILIÇ' },
+        { id: 146, name: 'CANDAN BELİNAY EKİNCİ' },
+        { id: 180, name: 'DEVRAN EFE ARAL' },
+        { id: 183, name: 'DİLVİN ZÜMRÜT KARABUĞA' },
+        { id: 260, name: 'ELİF GÜLSÜM ÇETELER' },
+        { id: 275, name: 'RIFAT DOĞAN' },
+        { id: 308, name: 'SIRAT KADİM ŞEKERCİ' },
+        { id: 420, name: 'SIMANUR SARITAŞ' },
+        { id: 529, name: 'GÜLHANIM UÇAR' },
+        { id: 623, name: 'HULUSİ ŞAHİN' },
+        { id: 632, name: 'IRMAK ALTAY' },
+        { id: 642, name: 'MUHAMMED BEDİRHAN KESKİN' },
+        { id: 660, name: 'METEHAN CERIT' },
+        { id: 695, name: 'İSKENDER BAHŞİ' },
+        { id: 731, name: 'OSMAN GÜRGEN' },
+        { id: 770, name: 'MUSTAFA ÇALIŞIR' },
+        { id: 858, name: 'YUSUF SARIKAYA' },
+        { id: 865, name: 'ZEYNEP AKINCI' },
+        { id: 876, name: 'ZEYNEP NIDA KAYA' },
+        { id: 910, name: 'NAZ AĞCA' },
+        { id: 1255, name: 'BEDİRHAN YILDIRIM' },
+    ]
+},
+
+'7-F': {
+    teacher: 'AHMET NAMALDI',
+    students: [
+        { id: 43, name: 'NURAN ŞAHİNER' },
+        { id: 71, name: 'BEREN KULA' },
+        { id: 104, name: 'BELFIN MEMİŞ' },
+        { id: 149, name: 'CEMAL MİRZA ORAK' },
+        { id: 164, name: 'EZGİ AYÇİÇEK' },
+        { id: 309, name: 'YUSUF SAN' },
+        { id: 520, name: 'HAFİZE NUR AKYOL' },
+        { id: 587, name: 'HATİCENUR TUNÇ' },
+        { id: 591, name: 'HAZAL ÇEVİK' },
+        { id: 594, name: 'HAZAL TUANA TOSUN' },
+        { id: 684, name: 'MAHMUT BERAT BİRCAN' },
+        { id: 732, name: 'NUR CEREN ALTINTAŞ' },
+        { id: 735, name: 'NISANUR YÜCE' },
+        { id: 743, name: 'NİSANUR GENÇASLAN' },
+        { id: 752, name: 'NACI EFE ÖNER' },
+        { id: 772, name: 'MUSTAFA CANBULAT' },
+        { id: 788, name: 'SERHAT ÇAM' },
+        { id: 790, name: 'SERKAN AKMAN' },
+        { id: 793, name: 'SEVDE ALTINKAYA' },
+        { id: 803, name: 'SİNEMİS RANA DUVAR' },
+        { id: 823, name: 'TUNAY BERK ARIK' },
+        { id: 831, name: 'UMUT KOÇ' },
+        { id: 841, name: 'VOLKAN GÜLER' },
+        { id: 853, name: 'YUSUF KAMIL IBA' },
+        { id: 1253, name: 'EMİR SELİM ÇALIŞIR' },
+    ]
+},
+
+'7-G': {
+    teacher: 'FARUK KAYKISIZ',
+    students: [
+        { id: 37, name: 'ABDULLAH ÖZKUL' },
+        { id: 57, name: 'ALİ EVCEN' },
+        { id: 59, name: 'ALI KEREM POLAT' },
+        { id: 141, name: 'BUĞLEM PEKSAK' },
+        { id: 169, name: 'ÇINAR ERARSLAN' },
+        { id: 185, name: 'HAKTAN ÖZSAKARYA' },
+        { id: 186, name: 'DURU GÖNEN' },
+        { id: 199, name: 'NURETTİN ERKOÇ' },
+        { id: 221, name: 'ECRİN NAZ IŞIK' },
+        { id: 233, name: 'ECRİN YÜRÜK' },
+        { id: 255, name: 'ELANUR ÇOK' },
+        { id: 268, name: 'ECMEL FADİME DURAN' },
+        { id: 279, name: 'ELİF NAZ GÖKKURT' },
+        { id: 401, name: 'EYMEN ALTUNOK' },
+        { id: 524, name: 'GÜLSENA TAŞKALE' },
+        { id: 555, name: 'RUMEYSA HALENUR ÖZGÜL' },
+        { id: 646, name: 'MIRAY ALTINOK' },
+        { id: 701, name: 'MUHAMMED BUĞRA ÖNDER' },
+        { id: 707, name: 'MUHAMMET EMİN NERGİZ' },
+        { id: 717, name: 'SALİM EFE KILIÇ' },
+        { id: 727, name: 'ÖMER ZEHİR' },
+        { id: 773, name: 'MUSTAFA ARDIÇ' },
+        { id: 799, name: 'SIRRI TURAL' },
+        { id: 812, name: 'ŞÜKRAN YAVUZ' },
+        { id: 830, name: 'UMUT FURKAN KIZILTAŞ' },
+        { id: 869, name: 'ΖΕΥΝΕΡ BEDİR' },
+    ]
+},
+
+'7-H': {
+    teacher: 'TUBA ER',
+    students: [
+        { id: 35, name: 'NISANUR SEZGİN' },
+        { id: 55, name: 'ALİ ÇAKICI' },
+        { id: 76, name: 'ANIL BERAT AKPINAR' },
+        { id: 90, name: 'AYSİMA AY' },
+        { id: 126, name: 'BETÜL ÜNAL' },
+        { id: 134, name: 'BEYTULLAH KÖŞKER' },
+        { id: 147, name: 'CANSU DİLEK CİRPAR' },
+        { id: 162, name: 'CEMRE PEKER' },
+        { id: 179, name: 'DERVİŞ ŞİMŞEK' },
+        { id: 286, name: 'ELMİRA ORAK' },
+        { id: 297, name: 'MUHAMMED ABDULLAH ŞAHİN' },
+        { id: 342, name: 'ERDİNÇ DİKMEN' },
+        { id: 472, name: 'HIRANUR YILDIRIM' },
+        { id: 541, name: 'GONCAGÜL DOĞAN' },
+        { id: 558, name: 'AYŞE BETÜL MERIC' },
+        { id: 689, name: 'KAYRA KARAHÜYÜK' },
+        { id: 693, name: 'İZZET ÇELEBİ' },
+        { id: 698, name: 'İLKNUR YILDIZ' },
+        { id: 723, name: 'RÜZGAR ÖZET' },
+        { id: 733, name: 'NOUR MALLAH' },
+        { id: 759, name: 'MUSTAFA MERT FAYAT' },
+        { id: 778, name: 'SELIM ŞAHİN' },
+        { id: 796, name: 'SEYFİ ALİ PAKSOY' },
+        { id: 806, name: 'SÜLEYMAN ŞAHİN' },
+        { id: 866, name: 'ΖΕΥΝΕΡ BAĞCI' },
+        { id: 879, name: 'ZÜBEYDE KUŞAKLI' },
+    ]
+},
+
+'7-I': {
+    teacher: 'YURDAGÜL AYDIN VAROL',
+    students: [
+        { id: 38, name: 'ABDULLAH YAĞMUR' },
+        { id: 63, name: 'ALPEREN BİLİR' },
+        { id: 67, name: 'BAHADIR VURAL' },
+        { id: 99, name: 'NİSA NAHAR' },
+        { id: 118, name: 'LEYLA ERKAN' },
+        { id: 133, name: 'BEYTULLAH BAYRAM' },
+        { id: 161, name: 'MUHAMMED TALHA CAMİLİ' },
+        { id: 167, name: 'CEREN DOĞAN' },
+        { id: 188, name: 'DUYGU ΤΟΥ' },
+        { id: 192, name: 'EBRAR ASYA KIRAÇ' },
+        { id: 206, name: 'EBRAR YILDIZ' },
+        { id: 269, name: 'YAĞMUR YAYAN' },
+        { id: 292, name: 'EMİRHAN KOÇ' },
+        { id: 330, name: 'ENES ÖZTÜRK' },
+        { id: 359, name: 'ERTUĞRUL BIRKARA' },
+        { id: 406, name: 'EYMEN TAHA CANKO' },
+        { id: 411, name: 'BELİNAY ERTEK' },
+        { id: 503, name: 'FATMA KAYA' },
+        { id: 624, name: 'HÜLYA AKTAŞ' },
+        { id: 686, name: 'KEREM CAN ÇELİK' },
+        { id: 691, name: 'KAAN YAĞMUR' },
+        { id: 703, name: 'MUHAMMED EMIN IN' },
+        { id: 728, name: 'ÖMER KAAN SOYSAL' },
+        { id: 730, name: 'ÖMER DEMIRCAN' },
+        { id: 753, name: 'MUZAFFER CANIPEK' },
+        { id: 835, name: 'VOLKAN EFE YILDIZ' },
+    ]
+},
+
+    "8-A": {
+        "teacher": "MUSTAFA SELİM ŞAHİN",
+        "students": [
+            {
+                "id": 103,
+                "name": "ŞULE ÖZBİLGİN"
+            },
+            {
+                "id": 132,
+                "name": "MELEK GÜNBAY"
+            },
+            {
+                "id": 137,
+                "name": "MEDİNE POLAT"
+            },
+            {
+                "id": 170,
+                "name": "BERAT YERLİKAYA"
+            },
+            {
+                "id": 176,
+                "name": "FURKAN GÖKCE"
+            },
+            {
+                "id": 246,
+                "name": "BERAT ALTINKAYA"
+            },
+            {
+                "id": 355,
+                "name": "MEHMET EREN AKGÖZ"
+            },
+            {
+                "id": 385,
+                "name": "MUSA UMUT ORMAN"
+            },
+            {
+                "id": 395,
+                "name": "BETÜL TÜLAY YOLAÇ"
+            },
+            {
+                "id": 453,
+                "name": "NURTEN KAYA"
+            },
+            {
+                "id": 471,
+                "name": "ABDULLAH BOSTAN"
+            },
+            {
+                "id": 523,
+                "name": "SERPİL ELANUR ÇİLDAŞ"
+            },
+            {
+                "id": 525,
+                "name": "ELÇİN DURDU"
+            },
+            {
+                "id": 553,
+                "name": "LATİFE PEKER"
+            },
+            {
+                "id": 581,
+                "name": "ALİ AZGIN"
+            },
+            {
+                "id": 599,
+                "name": "BELİNAY ÖZBEK"
+            },
+            {
+                "id": 606,
+                "name": "BİLAL ERGÜN"
+            },
+            {
+                "id": 633,
+                "name": "ÇINAR GÖRKEM HAYLAZ"
+            },
+            {
+                "id": 894,
+                "name": "MİHRİBAN ÖNDER"
+            },
+            {
+                "id": 1077,
+                "name": "SUDE NAZ MORTAŞ"
+            },
+            {
+                "id": 1093,
+                "name": "ŞÜKRÜ KORKMAZ"
+            },
+            {
+                "id": 1105,
+                "name": "RUMEYSA KÖKTAŞ"
+            },
+            {
+                "id": 1127,
+                "name": "MUZAFFER PEKRÜ"
+            },
+            {
+                "id": 1139,
+                "name": "NİHAT SALIZAK"
+            },
+            {
+                "id": 1176,
+                "name": "MELEK EŞME"
+            },
+            {
+                "id": 1235,
+                "name": "HAKKI KAAN KARAMUK"
+            },
+            {
+                "id": 1275,
+                "name": "EYÜP DURAK"
+            },
+            {
+                "id": 1285,
+                "name": "EMİR KURTULMUŞ"
+            },
+            {
+                "id": 1309,
+                "name": "CUMALİ TAMER"
+            },
+            {
+                "id": 1667,
+                "name": "MEHMET YAŞAR ELTER"
+            }
+        ]
+    },
+    "8-B": {
+        "teacher": "ERHAN AĞCA",
+        "students": [
+            {
+                "id": 9,
+                "name": "BUKET ELA ÖZEL"
+            },
+            {
+                "id": 154,
+                "name": "DİLARA TOKMAK"
+            },
+            {
+                "id": 212,
+                "name": "CEMRE ALKIŞ"
+            },
+            {
+                "id": 232,
+                "name": "GÜL SENEM DURMAZ"
+            },
+            {
+                "id": 237,
+                "name": "EMİR YILDIZ"
+            },
+            {
+                "id": 315,
+                "name": "NİSANUR DAL"
+            },
+            {
+                "id": 316,
+                "name": "İBRAHİM ERDOĞAN"
+            },
+            {
+                "id": 336,
+                "name": "ECRİNNUR İÇÖZ"
+            },
+            {
+                "id": 353,
+                "name": "SEFA ÖZLEYEN"
+            },
+            {
+                "id": 425,
+                "name": "İKRANUR ALKAYA"
+            },
+            {
+                "id": 447,
+                "name": "NİSA NUR ÇAPAR"
+            },
+            {
+                "id": 460,
+                "name": "EMİR YILMAZ"
+            },
+            {
+                "id": 474,
+                "name": "OSMAN NİYAZİ YILDIRIM"
+            },
+            {
+                "id": 475,
+                "name": "ABDULKADİR KERİM ÖZKAYA"
+            },
+            {
+                "id": 501,
+                "name": "RÜMEYSA EBRAR DOKUZ"
+            },
+            {
+                "id": 536,
+                "name": "BEGÜM GÜVEN"
+            },
+            {
+                "id": 543,
+                "name": "BERKCAN YILDIZ"
+            },
+            {
+                "id": 554,
+                "name": "TURAN ÇAĞLAR BOZKURT"
+            },
+            {
+                "id": 652,
+                "name": "OLCAY DELİKTAŞ"
+            },
+            {
+                "id": 783,
+                "name": "UĞUR YAYLI"
+            },
+            {
+                "id": 787,
+                "name": "TUĞBA UYMAZ"
+            },
+            {
+                "id": 1031,
+                "name": "YAĞMUR ECRİN ERKAN"
+            },
+            {
+                "id": 1120,
+                "name": "ONUR KARTAL"
+            },
+            {
+                "id": 1172,
+                "name": "MEDİNE EBRU EKİZ"
+            },
+            {
+                "id": 1182,
+                "name": "MELİKE AYDINALP"
+            },
+            {
+                "id": 1187,
+                "name": "KEMAL KOÇER"
+            },
+            {
+                "id": 1188,
+                "name": "İSMAİL OKUR"
+            },
+            {
+                "id": 1194,
+                "name": "İREM NUR TÜRK"
+            },
+            {
+                "id": 1238,
+                "name": "GÜNEŞ DÖNMEZ"
+            },
+            {
+                "id": 1410,
+                "name": "DURU ÇAKIR"
+            }
+        ]
+    },
+    "8-C": {
+        "teacher": "MURAT KUZUCU",
+        "students": [
+            {
+                "id": 49,
+                "name": "FATIMA ADİL"
+            },
+            {
+                "id": 91,
+                "name": "YAPRAK KARASUNGUR"
+            },
+            {
+                "id": 153,
+                "name": "HANİFE SOMUNCU"
+            },
+            {
+                "id": 225,
+                "name": "AYTEKİN KAAN KAYNAR"
+            },
+            {
+                "id": 230,
+                "name": "MERTCAN DUMAN"
+            },
+            {
+                "id": 248,
+                "name": "ARDA SARIDAĞ"
+            },
+            {
+                "id": 282,
+                "name": "BEKİR DURSUN"
+            },
+            {
+                "id": 320,
+                "name": "ERAY UMUT ÇELİK"
+            },
+            {
+                "id": 371,
+                "name": "YASİN DEMİRTAŞ"
+            },
+            {
+                "id": 412,
+                "name": "EMİR İSLAM KARA"
+            },
+            {
+                "id": 478,
+                "name": "BUĞRA KIRLAR"
+            },
+            {
+                "id": 488,
+                "name": "FATMA NAZ ÜNSAL"
+            },
+            {
+                "id": 493,
+                "name": "HASAN AKKILIÇ"
+            },
+            {
+                "id": 507,
+                "name": "NİSANUR ALBAYRAK"
+            },
+            {
+                "id": 537,
+                "name": "BERRAK DOĞAN"
+            },
+            {
+                "id": 557,
+                "name": "BERRİN ÇELİK"
+            },
+            {
+                "id": 574,
+                "name": "IRMAK KORKMAZYÜREK"
+            },
+            {
+                "id": 597,
+                "name": "BEDİR KARABUĞA"
+            },
+            {
+                "id": 604,
+                "name": "BERİL ACAR"
+            },
+            {
+                "id": 618,
+                "name": "ABDULKADİR EFE SAYAN"
+            },
+            {
+                "id": 634,
+                "name": "ŞAMİL ALP HARMANBAŞI"
+            },
+            {
+                "id": 687,
+                "name": "ÖZGENUR BASKIN"
+            },
+            {
+                "id": 738,
+                "name": "FEYZA ELİF COŞKUN"
+            },
+            {
+                "id": 1008,
+                "name": "GÜLDANE ÖZ"
+            },
+            {
+                "id": 1026,
+                "name": "YAĞMUR DEMİRÖZ"
+            },
+            {
+                "id": 1141,
+                "name": "NİSANUR MAVİLİ"
+            },
+            {
+                "id": 1142,
+                "name": "OĞUZHAN AYAS"
+            },
+            {
+                "id": 1308,
+                "name": "DAMLA NUR GÜRPINAR"
+            },
+            {
+                "id": 1347,
+                "name": "RABİA ERSAYIN"
+            }
+        ]
+    },
+    "8-D": {
+        "teacher": "SUAT TEKER",
+        "students": [
+            {
+                "id": 51,
+                "name": "ASIM CAN BİŞİRİK"
+            },
+            {
+                "id": 72,
+                "name": "ABDULLAH AKDOĞAN"
+            },
+            {
+                "id": 119,
+                "name": "DİLARA YEŞİLBUDAK"
+            },
+            {
+                "id": 159,
+                "name": "NECMİYE ZEYNEB MARAL"
+            },
+            {
+                "id": 193,
+                "name": "BERAT TOY"
+            },
+            {
+                "id": 228,
+                "name": "EMRE FEYZİOĞLU"
+            },
+            {
+                "id": 291,
+                "name": "ELANUR DEMİR"
+            },
+            {
+                "id": 311,
+                "name": "NEHİR ALTINTAŞ"
+            },
+            {
+                "id": 356,
+                "name": "NERGİZ NURDOĞAN"
+            },
+            {
+                "id": 383,
+                "name": "ENES BOZTAŞ"
+            },
+            {
+                "id": 419,
+                "name": "ALPTUNA YILDIZ"
+            },
+            {
+                "id": 491,
+                "name": "BUSENAZ ADIYAMAN"
+            },
+            {
+                "id": 509,
+                "name": "ÖMER FARUK GÖZÜKÜÇÜK"
+            },
+            {
+                "id": 535,
+                "name": "ZEYNEP SUÇIKAR"
+            },
+            {
+                "id": 544,
+                "name": "CEYLİN ÇAĞAN"
+            },
+            {
+                "id": 565,
+                "name": "ENES BAHAR"
+            },
+            {
+                "id": 569,
+                "name": "HİRANUR VURAL"
+            },
+            {
+                "id": 576,
+                "name": "NİSA NUR AKBAŞ"
+            },
+            {
+                "id": 588,
+                "name": "AYŞE NUR ÇELİK"
+            },
+            {
+                "id": 611,
+                "name": "CANSU ADA ÇAMAN"
+            },
+            {
+                "id": 613,
+                "name": "CENGİZHAN KUŞAKOĞ"
+            },
+            {
+                "id": 617,
+                "name": "CEYDA SULTAN GÖZÜTOK"
+            },
+            {
+                "id": 635,
+                "name": "İKRA NUR KILIÇ"
+            },
+            {
+                "id": 658,
+                "name": "AYKUT ÇEVİK"
+            },
+            {
+                "id": 709,
+                "name": "MUSTAFA ARDA TÜZEL"
+            },
+            {
+                "id": 718,
+                "name": "MEHMET KAYA"
+            },
+            {
+                "id": 1140,
+                "name": "NİSA ŞİMŞEK"
+            },
+            {
+                "id": 1441,
+                "name": "UMUT BERAT KARABULUT"
+            }
+        ]
+    },
+    "8-E": {
+        "teacher": "BAHAR ÖZÇAM",
+        "students": [
+            {
+                "id": 11,
+                "name": "GÜLRU EBRAR SEVER"
+            },
+            {
+                "id": 12,
+                "name": "ATIF EFE DELİOĞLU"
+            },
+            {
+                "id": 13,
+                "name": "OZAN EGE AKGÜL"
+            },
+            {
+                "id": 66,
+                "name": "İBRAHİM MERTEL"
+            },
+            {
+                "id": 109,
+                "name": "FATMA SUN"
+            },
+            {
+                "id": 196,
+                "name": "AFRA UMAY"
+            },
+            {
+                "id": 239,
+                "name": "ZEYNEP BAŞTİRYAKİ"
+            },
+            {
+                "id": 253,
+                "name": "DOĞA TEKİN"
+            },
+            {
+                "id": 323,
+                "name": "ÖMER FARUK ELCİK"
+            },
+            {
+                "id": 343,
+                "name": "HÜSNA AKPINAR"
+            },
+            {
+                "id": 351,
+                "name": "HASAN İLHAN"
+            },
+            {
+                "id": 362,
+                "name": "ELA SU ARK"
+            },
+            {
+                "id": 390,
+                "name": "MERT ÖZKAN"
+            },
+            {
+                "id": 465,
+                "name": "EDA ÇAMDAL"
+            },
+            {
+                "id": 548,
+                "name": "ELİF YAĞMUR"
+            },
+            {
+                "id": 551,
+                "name": "METEHAN ERDAŞ"
+            },
+            {
+                "id": 586,
+                "name": "ARİF KERİM KARAKAYA"
+            },
+            {
+                "id": 600,
+                "name": "GÜLİZAR ESİLA KISA"
+            },
+            {
+                "id": 630,
+                "name": "EMİR ÇİLSAL"
+            },
+            {
+                "id": 631,
+                "name": "EMİNE CEYLAN"
+            },
+            {
+                "id": 722,
+                "name": "GÜLER YILDIZ"
+            },
+            {
+                "id": 1016,
+                "name": "UMUT SARI"
+            },
+            {
+                "id": 1030,
+                "name": "ÜNAL AYNA"
+            },
+            {
+                "id": 1048,
+                "name": "YİĞİT EFE ŞAHPAZ"
+            },
+            {
+                "id": 1075,
+                "name": "TUĞBA NUR TÜRK"
+            },
+            {
+                "id": 1183,
+                "name": "MELİKE NUR GÖK"
+            },
+            {
+                "id": 1237,
+                "name": "GÜRAY GÜNEŞ"
+            },
+            {
+                "id": 1283,
+                "name": "ENES ARDIÇ"
+            },
+            {
+                "id": 1298,
+                "name": "ECRİN SU ARAZ"
+            },
+            {
+                "id": 1310,
+                "name": "RÜVEYDA GÜNEŞ"
+            }
+        ]
+    },
+    "8-F": {
+        "teacher": "İREM KARAKUZU",
+        "students": [
+            {
+                "id": 7,
+                "name": "MUHAMMET YAPAR"
+            },
+            {
+                "id": 8,
+                "name": "MERVENUR ÇEKİÇ"
+            },
+            {
+                "id": 27,
+                "name": "BELİNAY BULGURCUOĞLU"
+            },
+            {
+                "id": 58,
+                "name": "İKRA ŞENESER KOÇYİĞİT"
+            },
+            {
+                "id": 61,
+                "name": "MEYRA BİRKAN"
+            },
+            {
+                "id": 70,
+                "name": "İLKE GÜLER"
+            },
+            {
+                "id": 131,
+                "name": "MUHAMMED TALHA SARES"
+            },
+            {
+                "id": 301,
+                "name": "ŞÜHEDA YILDIZ"
+            },
+            {
+                "id": 304,
+                "name": "ELİF ZEYNEP AKKAYA"
+            },
+            {
+                "id": 328,
+                "name": "ALİ EFE KAYAPINAR"
+            },
+            {
+                "id": 347,
+                "name": "MEHMET ÇELİK"
+            },
+            {
+                "id": 403,
+                "name": "EBRU POYRAZ"
+            },
+            {
+                "id": 404,
+                "name": "BUĞRA YÜCEL"
+            },
+            {
+                "id": 422,
+                "name": "EYMEN EFE DEMİR"
+            },
+            {
+                "id": 438,
+                "name": "NEHİR ERYILMAZ"
+            },
+            {
+                "id": 442,
+                "name": "AHMET AKBAŞ"
+            },
+            {
+                "id": 476,
+                "name": "ZİYA DOĞAN"
+            },
+            {
+                "id": 485,
+                "name": "ELANUR SAĞ"
+            },
+            {
+                "id": 527,
+                "name": "ALİ MUTLU"
+            },
+            {
+                "id": 580,
+                "name": "NESLİHAN YILMAZ"
+            },
+            {
+                "id": 596,
+                "name": "BARIŞ EFE ÖZKURT"
+            },
+            {
+                "id": 641,
+                "name": "CEYLİN NİSA KARADÖL"
+            },
+            {
+                "id": 1095,
+                "name": "TUANA EMİR"
+            },
+            {
+                "id": 1097,
+                "name": "SAMİ DEVELİOĞLU"
+            },
+            {
+                "id": 1124,
+                "name": "MUSTAFA ÜLGER"
+            },
+            {
+                "id": 1144,
+                "name": "MERVE BALK"
+            },
+            {
+                "id": 1207,
+                "name": "ILGIN ÖZDEMİR"
+            },
+            {
+                "id": 1306,
+                "name": "DUDU NAZ CANPOLAT"
+            },
+            {
+                "id": 1533,
+                "name": "ÇAĞLAR AKBULUT"
+            }
+        ]
+    },
+    "8-G": {
+        "teacher": "NİLGÜN SEVİNÇ AFŞAR",
+        "students": [
+            {
+                "id": 5,
+                "name": "EFE YILMAZ ATMACA"
+            },
+            {
+                "id": 16,
+                "name": "MEHMET KEREM YAZGAN"
+            },
+            {
+                "id": 29,
+                "name": "ECRİN HATİCE KAVAK"
+            },
+            {
+                "id": 60,
+                "name": "ELİF ERYILMAZ"
+            },
+            {
+                "id": 93,
+                "name": "İREM SU TURHAN"
+            },
+            {
+                "id": 122,
+                "name": "TUNAHAN MERMER"
+            },
+            {
+                "id": 266,
+                "name": "ÜLKÜ NAZ GÖZE"
+            },
+            {
+                "id": 271,
+                "name": "TARIK ALTIPARMAK"
+            },
+            {
+                "id": 464,
+                "name": "HÜSEYİN BARIŞ KORUCU"
+            },
+            {
+                "id": 469,
+                "name": "SÜMEYYE NUR YILMAZ"
+            },
+            {
+                "id": 473,
+                "name": "KÜBRA YÜKSEL"
+            },
+            {
+                "id": 522,
+                "name": "MUHAMMED BERAT ÇELİK"
+            },
+            {
+                "id": 542,
+                "name": "ONUR GÜNDÜZ"
+            },
+            {
+                "id": 546,
+                "name": "DAMLA GÜMÜŞTEKİN"
+            },
+            {
+                "id": 556,
+                "name": "YİĞİT SELİM GÜVENÇ"
+            },
+            {
+                "id": 562,
+                "name": "MISRA ÖZTÜRK"
+            },
+            {
+                "id": 578,
+                "name": "ABDULLAH MORTAŞ"
+            },
+            {
+                "id": 602,
+                "name": "SELEN YEŞİLBAŞ"
+            },
+            {
+                "id": 603,
+                "name": "BEREN DENİZ"
+            },
+            {
+                "id": 609,
+                "name": "BUSE NAZ ARSLAN"
+            },
+            {
+                "id": 621,
+                "name": "ABDULKADİR KEMERTAŞ"
+            },
+            {
+                "id": 716,
+                "name": "YUSUF İN"
+            },
+            {
+                "id": 958,
+                "name": "DERYA BOYRAZOĞLU"
+            },
+            {
+                "id": 999,
+                "name": "BEKİR KAZAN"
+            },
+            {
+                "id": 1076,
+                "name": "SEYİT BERAT KARAASLAN"
+            },
+            {
+                "id": 1094,
+                "name": "TOLGA EREN KESKİN"
+            },
+            {
+                "id": 1213,
+                "name": "HAVVA NİHAL ŞAHİN"
+            },
+            {
+                "id": 1236,
+                "name": "HACI EMİR ALBAYRAK"
+            },
+            {
+                "id": 1240,
+                "name": "GÜLHANIM ÇEVİK"
+            },
+            {
+                "id": 1287,
+                "name": "ELİF RANA AŞÇI"
+            },
+            {
+                "id": 1709,
+                "name": "HİRANUR YILDIZ"
+            }
+        ]
+    },
+    "8-H": {
+        "teacher": "HİLAL YAŞAR",
+        "students": [
+            {
+                "id": 41,
+                "name": "HASAN MERT KARABAY"
+            },
+            {
+                "id": 89,
+                "name": "HACI TOSUN"
+            },
+            {
+                "id": 110,
+                "name": "MERVE YILMAZ"
+            },
+            {
+                "id": 163,
+                "name": "MELEK YAĞMUR DİK"
+            },
+            {
+                "id": 174,
+                "name": "SÜLEYMAN TUNAY GÖKSU"
+            },
+            {
+                "id": 178,
+                "name": "ÇİĞDEM ÖZTÜRK"
+            },
+            {
+                "id": 211,
+                "name": "BERKE BOSTAN"
+            },
+            {
+                "id": 213,
+                "name": "RUHA ALİ"
+            },
+            {
+                "id": 220,
+                "name": "MUSTAFA PALANDÖKEN"
+            },
+            {
+                "id": 280,
+                "name": "ELA NUR KAYA"
+            },
+            {
+                "id": 312,
+                "name": "MUHAMMED RAŞİD ÇETİNER"
+            },
+            {
+                "id": 352,
+                "name": "RANASU YÜRÜK"
+            },
+            {
+                "id": 428,
+                "name": "IRMAK ERYILMAZ"
+            },
+            {
+                "id": 494,
+                "name": "MEHMET HÜSEYİN OĞUL"
+            },
+            {
+                "id": 508,
+                "name": "REYYAN KORKMAZ"
+            },
+            {
+                "id": 540,
+                "name": "ELA ATER"
+            },
+            {
+                "id": 566,
+                "name": "MELİSA BAHAR"
+            },
+            {
+                "id": 584,
+                "name": "ALTUĞ ÇELİK"
+            },
+            {
+                "id": 607,
+                "name": "BİRCAN GÜLSÜM TOLU"
+            },
+            {
+                "id": 989,
+                "name": "ZEYNEP ECRİN HEYBETLİ"
+            },
+            {
+                "id": 1004,
+                "name": "YUSUF YALÇINKAYA"
+            },
+            {
+                "id": 1072,
+                "name": "MURAT ERSEN"
+            },
+            {
+                "id": 1079,
+                "name": "SÜLEYMAN KARAKÖSE"
+            },
+            {
+                "id": 1081,
+                "name": "ŞEVVAL CEYHAN"
+            },
+            {
+                "id": 1082,
+                "name": "ŞEVVAL POLAT"
+            },
+            {
+                "id": 1134,
+                "name": "NEHİR İNCİ"
+            },
+            {
+                "id": 1175,
+                "name": "MEHMET ALİ POLAT"
+            },
+            {
+                "id": 1292,
+                "name": "ELANUR BAŞKIRAN"
+            },
+            {
+                "id": 1295,
+                "name": "EGEMEN TEKSARI"
+            },
+            {
+                "id": 1367,
+                "name": "METEHAN KAYA"
+            }
+        ]
+    },
+    "8-I": {
+        "teacher": "DİDEM ARSLAN",
+        "students": [
+            {
+                "id": 102,
+                "name": "MUHAMMET ALİ KOL"
+            },
+            {
+                "id": 113,
+                "name": "BUĞRA KAŞKAYA"
+            },
+            {
+                "id": 130,
+                "name": "MEHMET FATİH GEZER"
+            },
+            {
+                "id": 224,
+                "name": "HAMZA TAŞTAN"
+            },
+            {
+                "id": 277,
+                "name": "EFLİN TAMER"
+            },
+            {
+                "id": 303,
+                "name": "ARZU GÖKKURT"
+            },
+            {
+                "id": 408,
+                "name": "EYÜP AKBOĞA"
+            },
+            {
+                "id": 547,
+                "name": "MURAT KONCA"
+            },
+            {
+                "id": 592,
+                "name": "AYŞENUR KIRAÇ"
+            },
+            {
+                "id": 593,
+                "name": "AZRA SAÇAN"
+            },
+            {
+                "id": 595,
+                "name": "ZEYNEP NAZLI DEMİR"
+            },
+            {
+                "id": 625,
+                "name": "PAŞA İMREN"
+            },
+            {
+                "id": 655,
+                "name": "MERT GÜMÜŞTEKİN"
+            },
+            {
+                "id": 798,
+                "name": "MUSTAFA DAYLAK"
+            },
+            {
+                "id": 822,
+                "name": "MUSTAFA MERT ARPA"
+            },
+            {
+                "id": 1006,
+                "name": "YUSUF ENES DURAN"
+            },
+            {
+                "id": 1019,
+                "name": "YAĞMUR DAYLAK"
+            },
+            {
+                "id": 1037,
+                "name": "YEŞİM YAĞMUR"
+            },
+            {
+                "id": 1096,
+                "name": "SENA ERKURT"
+            },
+            {
+                "id": 1104,
+                "name": "SALİHA AĞBABA"
+            },
+            {
+                "id": 1119,
+                "name": "HARUN KARAARSLAN"
+            },
+            {
+                "id": 1145,
+                "name": "MESUT BEKKAYA"
+            },
+            {
+                "id": 1212,
+                "name": "HİRA NUR GÜRBÜZER"
+            },
+            {
+                "id": 1257,
+                "name": "FURKAN KAYA"
+            },
+            {
+                "id": 1270,
+                "name": "FATMA GÜNEY"
+            },
+            {
+                "id": 1279,
+                "name": "ENHAR İKLİMA YÜZGEÇ"
+            },
+            {
+                "id": 1294,
+                "name": "ELA ELİF SİNDAL"
+            },
+            {
+                "id": 1297,
+                "name": "EFE TEVFİK DURUKAN"
+            },
+            {
+                "id": 1433,
+                "name": "EMİR ŞİMŞEK"
+            },
+            {
+                "id": 1434,
+                "name": "HÜMA FİRUZE GÖÇEMEN"
+            },
+            {
+                "id": 1501,
+                "name": "NEZİHA ODABAŞI"
+            }
+        ]
+    },
+
+        };
+
+
+        let studentData = {};
+
+        // Fonksiyonlar
+        function showSaveStatus(message, isError = false) {
+            saveStatusDiv.textContent = message;
+            saveStatusDiv.style.color = isError ? 'red' : 'green';
+            clearTimeout(window.saveStatusTimeout);
+            window.saveStatusTimeout = setTimeout(() => {
+                saveStatusDiv.textContent = '';
+            }, 3000);
+        }
+
+        function populateClassSelect() {
+            classSelect.innerHTML = '';
+            for (const className in studentsByClass) {
+                const option = document.createElement('option');
+                option.value = className;
+                option.textContent = className;
+                classSelect.appendChild(option);
+            }
+            if (classSelect.options.length > 0) {
+                classSelect.value = classSelect.options[0].value;
+                loadStudentsForClass(classSelect.value);
+            }
+        }
+
+        function loadStudentsForClass(className) {
+            const classInfo = studentsByClass[className];
+            const students = classInfo ? classInfo.students : [];
+            const teacherName = classInfo ? classInfo.teacher : '';
+            teacherNameDiv.textContent = `Sınıf Öğretmeni: ${teacherName}`;
+
+            studentListTableBody.innerHTML = '';
+
+            const storedData = JSON.parse(localStorage.getItem('studentData')) || {};
+            studentData = storedData;
+
+            if (students.length > 0) {
+                students.forEach((student, index) => {
+                    const row = document.createElement('tr');
+                    const studentStoredData = studentData[student.id] || {
+                        etk1: '', etk2: '', etk3: '', proj1: '', proj2: '', tutanakCount: 0, odevCount: 0
+                    };
+                    row.innerHTML = `
+                        <td><input type="checkbox" class="student-select" data-student-id="${student.id}" data-student-name="${student.name}" data-class-name="${className}"></td>
+                        <td>${index + 1}</td>
+                        <td>${student.id}</td>
+                        <td>${student.name}</td>
+                        <td><input type="number" data-id="${student.id}" data-type="etk1" value="${studentStoredData.etk1}"></td>
+                        <td><input type="number" data-id="${student.id}" data-type="etk2" value="${studentStoredData.etk2}"></td>
+                        <td><input type="number" data-id="${student.id}" data-type="etk3" value="${studentStoredData.etk3}"></td>
+                        <td><input type="number" data-id="${student.id}" data-type="proj1" value="${studentStoredData.proj1}"></td>
+                        <td><input type="number" data-id="${student.id}" data-type="proj2" value="${studentStoredData.proj2}"></td>
+                        <td class="tutanak-count-cell" data-id="${student.id}">
+                            ${studentStoredData.tutanakCount}
+                            <button class="history-button tutanak-history-button" data-student-id="${student.id}" data-student-name="${student.name}"><i class="fas fa-history"></i> Geçmişi Gör</button>
+                        </td>
+                        <td class="odev-count-cell" data-id="${student.id}">
+                            ${studentStoredData.odevCount}
+                            <button class="history-button odev-history-button" data-student-id="${student.id}" data-student-name="${student.name}"><i class="fas fa-history"></i> Geçmişi Gör</button>
+                        </td>
+                    `;
+                    studentListTableBody.appendChild(row);
+                });
+            }
+        }
+
+        function saveGrades() {
+            document.querySelectorAll('#grade-table input[type="number"]').forEach(input => {
+                const studentId = input.dataset.id;
+                const dataType = input.dataset.type;
+                if (!studentData[studentId]) {
+                    studentData[studentId] = { tutanakCount: 0, odevCount: 0 };
+                }
+                studentData[studentId][dataType] = input.value;
+            });
+            localStorage.setItem('studentData', JSON.stringify(studentData));
+            showSaveStatus('Notlar başarıyla kaydedildi!', false);
+        }
+
+        function getSelectedStudents() {
+            const selectedStudents = [];
+            document.querySelectorAll('.student-select:checked').forEach(checkbox => {
+                selectedStudents.push({
+                    id: checkbox.dataset.studentId,
+                    name: checkbox.dataset.studentName,
+                    className: checkbox.dataset.className
+                });
+            });
+            return selectedStudents;
+        }
+
+        function openTutanakModal(className, studentNames, studentIds) {
+            tutanakDateElement.textContent = new Date().toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+            document.querySelectorAll('#tutanak-content input[type="checkbox"]').forEach(checkbox => checkbox.checked = false);
+            document.getElementById('diger-aciklama').value = '';
+
+            studentSignaturesDiv.innerHTML = studentNames.map(name => `
+                <div class="signature-box">
+                    ${name} <br> Öğrenci İmzası
+                </div>
+            `).join('');
+
+            tutanakModal.style.display = 'block';
+            tutanakModal.dataset.studentIds = JSON.stringify(studentIds);
+            tutanakModal.dataset.studentNames = JSON.stringify(studentNames);
+            tutanakModal.dataset.className = className;
+        }
+
+        function saveTutanak(studentIds, selectedBehaviors, studentNames, className) {
+            const tutanakHistory = JSON.parse(localStorage.getItem('tutanakHistory')) || {};
+
+            studentIds.forEach(id => {
+                if (!studentData[id]) {
+                    studentData[id] = { tutanakCount: 0, odevCount: 0 };
+                }
+                studentData[id].tutanakCount = (studentData[id].tutanakCount || 0) + 1;
+                const tutanakCountCell = document.querySelector(`.tutanak-count-cell[data-id="${id}"]`);
+                if (tutanakCountCell) {
+                    const studentName = document.querySelector(`.student-select[data-student-id="${id}"]`).dataset.studentName;
+                    tutanakCountCell.innerHTML = `
+                        ${studentData[id].tutanakCount}
+                        <button class="history-button tutanak-history-button" data-student-id="${id}" data-student-name="${studentName}"><i class="fas fa-history"></i> Geçmişi Gör</button>
+                    `;
+                }
+
+                if (!tutanakHistory[id]) {
+                    tutanakHistory[id] = [];
+                }
+                tutanakHistory[id].push({
+                    behaviors: selectedBehaviors,
+                    date: new Date().toISOString(),
+                    studentNames: studentNames,
+                    className: className
+                });
+            });
+
+            localStorage.setItem('studentData', JSON.stringify(studentData));
+            localStorage.setItem('tutanakHistory', JSON.stringify(tutanakHistory));
+        }
+
+        function openTutanakHistoryModal(studentId, studentName) {
+            const tutanakHistory = JSON.parse(localStorage.getItem('tutanakHistory')) || {};
+            const studentTutanakHistory = tutanakHistory[studentId] || [];
+
+            historyStudentName.textContent = `Öğrenci: ${studentName}`;
+            historyList.innerHTML = '';
+
+            if (studentTutanakHistory.length === 0) {
+                historyList.innerHTML = '<li>Bu öğrenci için tutanak kaydı bulunmuyor.</li>';
+            } else {
+                studentTutanakHistory.forEach((item, index) => {
+                    const listItem = document.createElement('li');
+                    listItem.classList.add('history-item');
+                    const date = new Date(item.date).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+                    let behaviorsHtml = item.behaviors.length > 0 ?
+                        `<strong>Konular:</strong> ${item.behaviors.join(', ')}` :
+                        'Konu bilgisi bulunamadı.';
+
+                    listItem.innerHTML = `
+                        <div class="history-item-content">
+                            <strong>Tarih:</strong> ${date}<br>
+                            ${behaviorsHtml}
+                        </div>
+                        <div class="history-item-buttons">
+                            <button class="history-download-button" data-index="${index}" data-student-id="${studentId}" data-student-name="${studentName}" data-class-name="${item.className}"><i class="fas fa-file-pdf"></i> PDF İndir</button>
+                        </div>
+                    `;
+                    historyList.appendChild(listItem);
+                });
+            }
+            historyModal.style.display = 'block';
+        }
+
+        function saveOdevDurum(studentIds) {
+            const odevHistory = JSON.parse(localStorage.getItem('odevHistory')) || {};
+            const date = new Date().toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+            studentIds.forEach(id => {
+                if (!studentData[id]) {
+                    studentData[id] = { tutanakCount: 0, odevCount: 0 };
+                }
+                studentData[id].odevCount = (studentData[id].odevCount || 0) + 1;
+                const odevCountCell = document.querySelector(`.odev-count-cell[data-id="${id}"]`);
+                if (odevCountCell) {
+                     const studentName = document.querySelector(`.student-select[data-student-id="${id}"]`).dataset.studentName;
+                    odevCountCell.innerHTML = `
+                        ${studentData[id].odevCount}
+                        <button class="history-button odev-history-button" data-student-id="${id}" data-student-name="${studentName}"><i class="fas fa-history"></i> Geçmişi Gör</button>
+                    `;
+                }
+
+                if (!odevHistory[id]) {
+                    odevHistory[id] = [];
+                }
+                odevHistory[id].push({
+                    date: new Date().toISOString()
+                });
+            });
+            localStorage.setItem('studentData', JSON.stringify(studentData));
+            localStorage.setItem('odevHistory', JSON.stringify(odevHistory));
+            showSaveStatus('Ödev durumu başarıyla kaydedildi!', false);
+        }
+
+        function openOdevHistoryModal(studentId, studentName) {
+            const odevHistory = JSON.parse(localStorage.getItem('odevHistory')) || {};
+            const studentOdevHistory = odevHistory[studentId] || [];
+
+            odevTakipStudentName.textContent = `Öğrenci: ${studentName}`;
+            odevTakipList.innerHTML = '';
+
+            if (studentOdevHistory.length === 0) {
+                odevTakipList.innerHTML = '<li>Bu öğrenci için ödev yapmama kaydı bulunmuyor.</li>';
+            } else {
+                studentOdevHistory.forEach((item, index) => {
+                    const listItem = document.createElement('li');
+                    listItem.classList.add('history-item');
+                    const date = new Date(item.date).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
+                    listItem.innerHTML = `
+                        <div class="history-item-content">
+                            <strong>Tarih:</strong> ${date}<br>
+                        </div>
+                    `;
+                    odevTakipList.appendChild(listItem);
+                });
+            }
+            odevTakipModal.style.display = 'block';
+        }
+        
+        function deleteSelectedTutanak() {
+            const selectedStudents = getSelectedStudents();
+            if (selectedStudents.length === 0) {
+                alert('Lütfen tutanaklarını silmek için en az bir öğrenci seçiniz.');
+                return;
+            }
+
+            if (!confirm('Seçilen öğrencilerin tüm tutanak kayıtlarını silmek istediğinize emin misiniz?')) {
+                return;
+            }
+
+            let tutanakHistory = JSON.parse(localStorage.getItem('tutanakHistory')) || {};
+
+            selectedStudents.forEach(student => {
+                if (studentData[student.id]) {
+                    studentData[student.id].tutanakCount = 0;
+                }
+                if (tutanakHistory[student.id]) {
+                    delete tutanakHistory[student.id];
+                }
+            });
+
+            localStorage.setItem('studentData', JSON.stringify(studentData));
+            localStorage.setItem('tutanakHistory', JSON.stringify(tutanakHistory));
+            
+            loadStudentsForClass(classSelect.value);
+            alert('Seçilen öğrencilerin tutanakları başarıyla silindi.');
+        }
+
+        function deleteSelectedOdev() {
+            const selectedStudents = getSelectedStudents();
+            if (selectedStudents.length === 0) {
+                alert('Lütfen ödev durumlarını silmek için en az bir öğrenci seçiniz.');
+                return;
+            }
+
+            if (!confirm('Seçilen öğrencilerin tüm ödev yapmama kayıtlarını silmek istediğinize emin misiniz?')) {
+                return;
+            }
+
+            let odevHistory = JSON.parse(localStorage.getItem('odevHistory')) || {};
+
+            selectedStudents.forEach(student => {
+                if (studentData[student.id]) {
+                    studentData[student.id].odevCount = 0;
+                }
+                if (odevHistory[student.id]) {
+                    delete odevHistory[student.id];
+                }
+            });
+
+            localStorage.setItem('studentData', JSON.stringify(studentData));
+            localStorage.setItem('odevHistory', JSON.stringify(odevHistory));
+            
+            loadStudentsForClass(classSelect.value);
+            alert('Seçilen öğrencilerin ödev durumları başarıyla silindi.');
+        }
+
+
+        // Olay Dinleyicileri
+        classSelect.addEventListener('change', (event) => {
+            loadStudentsForClass(event.target.value);
+        });
+
+        saveButton.addEventListener('click', saveGrades);
+
+        selectAllCheckbox.addEventListener('change', (event) => {
+            document.querySelectorAll('.student-select').forEach(checkbox => {
+                checkbox.checked = event.target.checked;
+            });
+        });
+
+        tutanakButton.addEventListener('click', () => {
+            const selectedStudents = getSelectedStudents();
+            if (selectedStudents.length > 0) {
+                const studentIds = selectedStudents.map(s => s.id);
+                const studentNames = selectedStudents.map(s => s.name);
+                const className = classSelect.value;
+                openTutanakModal(className, studentNames, studentIds);
+            } else {
+                alert('Lütfen tutanak oluşturmak için en az bir öğrenci seçiniz.');
+            }
+        });
+
+        odevTakipButton.addEventListener('click', () => {
+            const selectedStudents = getSelectedStudents();
+            if (selectedStudents.length > 0) {
+                const studentIds = selectedStudents.map(s => s.id);
+                saveOdevDurum(studentIds);
+            } else {
+                alert('Lütfen ödevini yapmayanları eklemek için en az bir öğrenci seçiniz.');
+            }
+        });
+
+        closeModalButton.addEventListener('click', () => {
+            tutanakModal.style.display = 'none';
+            validationMessage.style.display = 'none';
+        });
+
+        closeHistoryModalButton.addEventListener('click', () => {
+            historyModal.style.display = 'none';
+        });
+
+        closeOdevTakipModalButton.addEventListener('click', () => {
+            odevTakipModal.style.display = 'none';
+        });
+
+        closeHowToUseModalButton.addEventListener('click', () => {
+            howToUseModal.style.display = 'none';
+        });
+
+        howToUseButton.addEventListener('click', () => {
+            howToUseModal.style.display = 'block';
+        });
+
+        window.onclick = function(event) {
+            if (event.target == tutanakModal) {
+                tutanakModal.style.display = "none";
+                validationMessage.style.display = 'none';
+            }
+            if (event.target == historyModal) {
+                historyModal.style.display = "none";
+            }
+            if (event.target == odevTakipModal) {
+                odevTakipModal.style.display = "none";
+            }
+            if (event.target == howToUseModal) {
+                howToUseModal.style.display = "none";
+            }
+        }
+
+        saveOnlyButton.addEventListener('click', () => {
+            const selectedBehaviors = Array.from(document.querySelectorAll('#tutanak-content .behavior-list input[type="checkbox"]:checked')).map(cb => cb.value);
+            const digerAciklama = document.getElementById('diger-aciklama').value.trim();
+
+            if (selectedBehaviors.length === 0 && digerAciklama === '') {
+                validationMessage.style.display = 'block';
+                return;
+            } else {
+                validationMessage.style.display = 'none';
+            }
+
+            const studentIds = JSON.parse(tutanakModal.dataset.studentIds);
+            const studentNames = JSON.parse(tutanakModal.dataset.studentNames);
+            const className = tutanakModal.dataset.className;
+
+            const allBehaviors = selectedBehaviors;
+            if (digerAciklama) {
+                allBehaviors.push(`Diğer: ${digerAciklama}`);
+            }
+
+            saveTutanak(studentIds, allBehaviors, studentNames, className);
+            tutanakModal.style.display = 'none';
+            showSaveStatus('Tutanak başarıyla kaydedildi!', false);
+        });
+
+
+        pdfDownloadButton.addEventListener('click', async () => {
+            const selectedBehaviors = Array.from(document.querySelectorAll('#tutanak-content .behavior-list input[type="checkbox"]:checked')).map(cb => cb.value);
+            const digerAciklama = document.getElementById('diger-aciklama').value.trim();
+
+            if (selectedBehaviors.length === 0 && digerAciklama === '') {
+                validationMessage.style.display = 'block';
+                return;
+            } else {
+                validationMessage.style.display = 'none';
+            }
+
+            const studentIds = JSON.parse(tutanakModal.dataset.studentIds);
+            const studentNames = JSON.parse(tutanakModal.dataset.studentNames);
+            const className = tutanakModal.dataset.className;
+
+            const allBehaviors = selectedBehaviors;
+            if (digerAciklama) {
+                allBehaviors.push(`Diğer: ${digerAciklama}`);
+            }
+
+            saveTutanak(studentIds, allBehaviors, studentNames, className);
+
+            // PDF İçeriğini oluştur
+            const studentsForPdf = studentIds.map(id => {
+                const studentInfo = studentsByClass[className].students.find(s => s.id == id);
+                return `${className} sınıfı öğrencilerinden ${studentInfo.name}(${studentInfo.id}) aşağıda belirtilen kurallara uymayan davranışlarda bulunmuştur.`;
+            }).join('\n\n');
+
+            const behaviorsForPdf = allBehaviors.map(b => `•- ${b}`).join('\n');
+
+            const pdfHtml = `
+                <div class="tutanak-header">
+                    <h2>İldem Borsa İstanbul Ortaokulu</h2>
+                    <h3>TUTANAK SAYFASI</h3>
+                    <h4>${new Date().toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' })}</h4>
+                </div>
+                <div class="tutanak-body">
+                    <p>${studentsForPdf}</p>
+                    <h4>Kurallara Uymayan Davranışlar:</h4>
+                    <p>${behaviorsForPdf}</p>
+                </div>
+                <div class="signature-section">
+                    <div class="student-signatures">
+                        ${studentNames.map(name => `<div class="signature-box">${name}<br>Öğrenci İmzası</div>`).join('')}
+                    </div>
+                    <div class="signature-box">
+                        Öğretmen İmzası
+                    </div>
+                </div>
+            `;
+
+            pdfRecreatorDiv.innerHTML = pdfHtml;
+            pdfRecreatorDiv.style.display = 'block';
+
+            const canvas = await html2canvas(pdfRecreatorDiv, { scale: 2 });
+            const imgData = canvas.toDataURL('image/png');
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const imgProps = pdf.getImageProperties(imgData);
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            pdf.save(`tutanak_${studentNames.join('_')}.pdf`);
+
+            pdfRecreatorDiv.style.display = 'none';
+            tutanakModal.style.display = 'none';
+        });
+
+        // Tutanak ve Ödev Geçmişi Gör butonları için dinleyici
+        studentListTableBody.addEventListener('click', (event) => {
+            if (event.target.classList.contains('tutanak-history-button') || event.target.closest('.tutanak-history-button')) {
+                const button = event.target.closest('.tutanak-history-button');
+                const studentId = button.dataset.studentId;
+                const studentName = button.dataset.studentName;
+                openTutanakHistoryModal(studentId, studentName);
+            }
+            if (event.target.classList.contains('odev-history-button') || event.target.closest('.odev-history-button')) {
+                const button = event.target.closest('.odev-history-button');
+                const studentId = button.dataset.studentId;
+                const studentName = button.dataset.studentName;
+                openOdevHistoryModal(studentId, studentName);
+            }
+        });
+
+        historyList.addEventListener('click', async (event) => {
+            if (event.target.classList.contains('history-download-button') || event.target.closest('.history-download-button')) {
+                const button = event.target.closest('.history-download-button');
+                const studentId = button.dataset.studentId;
+                const index = parseInt(button.dataset.index);
+
+                const tutanakHistory = JSON.parse(localStorage.getItem('tutanakHistory')) || {};
+                const tutanakData = tutanakHistory[studentId][index];
+                
+                const studentName = button.dataset.studentName;
+                const className = button.dataset.className;
+
+                const studentsForPdf = `${className} sınıfı öğrencilerinden ${studentName}(${studentId}) aşağıda belirtilen kurallara uymayan davranışlarda bulunmuştur.`;
+                const behaviorsForPdf = tutanakData.behaviors.map(b => `•- ${b}`).join('\n');
+
+
+                const tutanakHtml = `
+                    <div class="tutanak-header">
+                        <h2>İldem Borsa İstanbul Ortaokulu</h2>
+                        <h3>TUTANAK SAYFASI</h3>
+                        <h4>${new Date(tutanakData.date).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' })}</h4>
+                    </div>
+                    <div class="tutanak-body">
+                        <p>${studentsForPdf}</p>
+                        <h4>Kurallara Uymayan Davranışlar:</h4>
+                        <p>${behaviorsForPdf}</p>
+                    </div>
+                    <div class="signature-section">
+                        <div class="student-signatures">
+                            <div class="signature-box">
+                                ${studentName} <br> Öğrenci İmzası
+                            </div>
+                        </div>
+                        <div class="signature-box">
+                            Öğretmen İmzası
+                        </div>
+                    </div>
+                `;
+
+                pdfRecreatorDiv.innerHTML = tutanakHtml;
+                pdfRecreatorDiv.style.display = 'block';
+
+                const canvas = await html2canvas(pdfRecreatorDiv, { scale: 2 });
+                const imgData = canvas.toDataURL('image/png');
+
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgProps = pdf.getImageProperties(imgData);
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.save(`tutanak_${studentName}_${new Date(tutanakData.date).toLocaleDateString('tr-TR')}.pdf`);
+
+                pdfRecreatorDiv.style.display = 'none';
+            }
+        });
+
+        // Silme butonları
+        deleteTutanakButton.addEventListener('click', deleteSelectedTutanak);
+        deleteOdevButton.addEventListener('click', deleteSelectedOdev);
+
+        // Uygulamanın başlangıcı
+        populateClassSelect();
+    });
+</script>
+
+</body>
+</html>
